@@ -1,0 +1,270 @@
+// Authentic extracted dataset from megastore.sql (القاضى 5G) + Azure n8n Multi-Store CAG Architecture
+window.MEGASTORE_INITIAL_STATE = {
+  activeStoreId: 'store_1',
+  theme: 'instinct', // 'instinct' (Warm Editorial Ivory) | 'apple-dark' (Titanium Obsidian)
+  n8nConfig: {
+    baseUrl: 'https://n8n.cloud-gateway.internal.sslip.io',
+    azureVm: 'openmausbot-vm (cloud-gateway.internal · Austria East)',
+    telegramBot: '@Yozhi16_bot',
+    telegramUrl: 'https://t.me/Yozhi16_bot',
+    oauthRedirectUri: 'https://n8n.cloud-gateway.internal.sslip.io/rest/oauth2-credential/callback',
+    cagModel: 'models/gemini-3.5-flash-lite',
+    cagMode: 'Hybrid CAG (Explicit + Prefix Fallback)',
+    serverStatus: 'online',
+    lastHealthCheck: '2026-12-05 20:00 UTC',
+    workflows: [
+      {
+        id: 'Yozhi16RouterCAG02',
+        code: '1.0–3.0',
+        name: 'Store Router + Scoped Proxy + Hybrid Gemini CAG',
+        webhook: '/webhook/yozhi16-store-router-hook/webhook',
+        internalHook: '/webhook/store-cag-refresh',
+        active: true,
+        executions: 42,
+        avgLatencyMs: 840,
+        description: 'يستقبل أوامر تليجرام والواجهة، يعزل كل Store في مساحة ذاكرة مستقلة، ويدير كاش Gemini الهجين تلقائياً.'
+      },
+      {
+        id: 'Yozhi16DriveProxy03',
+        code: '2.0',
+        name: 'Scoped Drive Proxy (Read-Only Latest Backup)',
+        webhook: '/webhook/scoped-drive-read',
+        internalHook: 'Internal Header Auth (403 Protected)',
+        active: false,
+        needsOAuth: true,
+        executions: 0,
+        avgLatencyMs: 310,
+        description: 'وسيط قراءة معزول يمنع الذكاء الاصطناعي من الوصول المباشر إلى Google Drive ويقصر القراءة على مجلد المحل فقط.'
+      },
+      {
+        id: 'Yozhi16SyncRotation04',
+        code: '4.0',
+        name: 'Backup Sync + 1+3 Rotation + Auto CAG Invalidation',
+        webhook: '/webhook/store-backup-ingest',
+        internalHook: 'Auto-Purge 4th+ .zip & Reset CAG',
+        active: true,
+        needsOAuth: true,
+        executions: 9,
+        avgLatencyMs: 1190,
+        description: 'يحدّث النسخة النشطة Latest_Backup، يحتفظ بآخر 3 نسخ مضغوطة (.zip)، يحذف الرابعة تلقائياً، ويبطل الكاش القديم.'
+      }
+    ]
+  },
+  pinnedItems: [
+    { id: 'pin-1', label: 'صافي الربح التقديري', value: '233,313.60 ج.م (~42%)', source: 'القاضى 5G' },
+    { id: 'pin-2', label: 'قيمة المخزون بسعر البيع', value: '646,440.00 ج.م', source: '670 صنفاً' }
+  ],
+  stores: {
+    store_1: {
+      id: 'store_1',
+      command: '/store1',
+      name: 'القاضى 5G',
+      enName: 'First Store · El-Kady 5G',
+      category: 'إكسسوارات ومستلزمات الهواتف المحمولة وصيانتها',
+      owner: 'محمد أحمد حسن',
+      location: 'القنطرة غرب – شارع جمال عبد الناصر – الإسماعيلية',
+      phone: '0100-XXX-XXXX',
+      device: 'DESKTOP-MVI2NRH',
+      dbEngine: 'MegaStore - MySql (28 Tables · 5,441 Records)',
+      period: '2025-10-04 → 2026-09-02',
+      lastSync: '2026-09-02 22:52:30',
+      cagStatus: 'active-hybrid',
+      cagHits: 128,
+      driveLinked: false,
+      systemPrompt: 'أنت مساعد ذكي مخصص حصرياً لمحل القاضى 5G (store_1). اعتمد فقط على بيانات النسخة النشطة المعتمدة ولا تخلط بيانات أي فرع آخر.',
+      aliases: ['/store1', 'store_1', 'القاضى', 'القاضي', '5g'],
+      kpis: {
+        totalSales: 554844.00,
+        salesInvoices: 1005,
+        soldUnits: 3567,
+        estimatedCost: 321530.40,
+        estimatedProfit: 233313.60,
+        profitMarginPct: 42.05,
+        salesReturns: 11500.00,
+        returnInvoices: 41,
+        returnUnits: 48,
+        totalPurchases: 468183.00,
+        purchaseInvoices: 150,
+        purchasedUnits: 8065,
+        purchaseReturns: 76.00,
+        damagedValue: 2511.79,
+        damagedOps: 7,
+        damagedUnits: 209,
+        recordedExpenses: 62353.00,
+        safeInflows: 250675.00,
+        safeOutflows: 256756.00,
+        inventorySkus: 670,
+        activeSkus: 487,
+        zeroSkus: 183,
+        inventoryGroups: 78,
+        inventoryUnits: 5416,
+        inventoryCostValue: 258590.90,
+        inventoryRetailValue: 646440.00,
+        lastInvoiceNo: 1020,
+        lastInvoiceAmount: 1930
+      },
+      backups: {
+        activeFile: {
+          name: 'Latest_Backup_store_1.json',
+          sourceSql: 'megastore.sql (Decrypted)',
+          updatedAt: '2026-09-02 22:52',
+          sizeKb: 412,
+          records: 4963
+        },
+        archives: [
+          { id: 'zip-1', name: 'store_1_2026-09-02_2252.zip', date: '2026-09-02 22:52', sizeMb: '4.8 MB', slot: 1 },
+          { id: 'zip-2', name: 'store_1_2026-08-15_2310.zip', date: '2026-08-15 23:10', sizeMb: '4.6 MB', slot: 2 },
+          { id: 'zip-3', name: 'store_1_2025-11-13_1940.zip', date: '2025-11-13 19:40', sizeMb: '2.9 MB', slot: 3 }
+        ],
+        purgedCount: 6
+      },
+      monthly: [
+        { month: '2025-10', label: 'أكتوبر 25', invoices: 146, sales: 52055.0, profit: 24963.1, purchases: 148783.5, note: 'بداية التأسيس وبناء المخزون الأساسي' },
+        { month: '2025-11', label: 'نوفمبر 25', invoices: 152, sales: 63815.0, profit: 20487.0, purchases: 60158.0, note: 'نمو متسارع في حركة الفواتير اليومية' },
+        { month: '2025-12', label: 'ديسمبر 25', invoices: 195, sales: 86937.0, profit: 25114.2, purchases: 60890.0, note: 'أعلى شهر في إجمالي قيمة المبيعات (ذروة الشتاء)' },
+        { month: '2026-01', label: 'يناير 26', invoices: 243, sales: 83855.0, profit: 28434.2, purchases: 27222.0, note: 'أعلى عدد فواتير (243 فاتورة) وأعلى ربح شهري صافي' },
+        { month: '2026-02', label: 'فبراير 26', invoices: 85, sales: 36820.0, profit: 15829.1, purchases: 41570.0, note: 'تهدئة موسمية مع تدعيم بضاعة جديدة' },
+        { month: '2026-03', label: 'مارس 26', invoices: 42, sales: 36390.0, profit: 16999.8, purchases: 9850.0, note: 'ارتفاع متوسط قيمة الفاتورة وهامش الربح (46.7%)' },
+        { month: '2026-04', label: 'أبريل 26', invoices: 32, sales: 50635.0, profit: 25248.7, purchases: 52105.5, note: 'قفزة قوية في ربحية القطعة وموسم العيد' },
+        { month: '2026-05', label: 'مايو 26', invoices: 25, sales: 28080.0, profit: 15205.4, purchases: 13670.0, note: 'هامش ربح مرتفع 54.1% مع ترشيد المشتريات' },
+        { month: '2026-06', label: 'يونيو 26', invoices: 21, sales: 23885.0, profit: 13443.4, purchases: 0.0, note: 'بيع من المخزون القائم دون مشتريات جديدة (هامش 56.3%)' },
+        { month: '2026-07', label: 'يوليو 26', invoices: 33, sales: 51295.0, profit: 26356.7, purchases: 53934.0, note: 'انتعاش الصيف وثاني أعلى شهر ربحية في العام' },
+        { month: '2026-08', label: 'أغسطس 26', invoices: 28, sales: 37347.0, profit: 19351.2, purchases: 0.0, note: 'تصريف مخزون الصيف بهامش ربح 51.8%' },
+        { month: '2026-09', label: 'سبتمبر 26*', invoices: 3, sales: 3730.0, profit: 1881.0, purchases: 0.0, note: 'أول يومين فقط حتى فاتورة #1020 بتاريخ 2 سبتمبر' }
+      ],
+      categories: [
+        { id: 'cat-cases', name: 'جراب', skus: 71, units: 1292, costValue: 70218.5, retailValue: 151180.0, accent: '#d96146' },
+        { id: 'cat-screens', name: 'اسكرينه', skus: 39, units: 1499, costValue: 26408.7, retailValue: 135340.0, accent: '#5d9b8b' },
+        { id: 'cat-cables', name: 'كابل', skus: 75, units: 607, costValue: 18275.1, retailValue: 69370.0, accent: '#5c6ac4' },
+        { id: 'cat-chargers', name: 'شاحن', skus: 61, units: 256, costValue: 20566.6, retailValue: 59825.0, accent: '#c89b3c' },
+        { id: 'cat-audio', name: 'سماعه', skus: 30, units: 366, costValue: 11769.9, retailValue: 32940.0, accent: '#8e6c9e' },
+        { id: 'cat-devices', name: 'جهاز', skus: 42, units: 6, costValue: 20953.8, retailValue: 29400.0, accent: '#3d7ea6' },
+        { id: 'cat-nokia', name: 'نوكيا', skus: 11, units: 12, costValue: 5845.0, retailValue: 8450.0, accent: '#7a8450' }
+      ],
+      products: [
+        { id: 'prd-1', name: 'اسكرينه فاميه خصوصية', group: 'اسكرينه', sold: 316, stock: 410, cost: 18, price: 85, badge: 'الأعلى مبيعاً #1' },
+        { id: 'prd-2', name: 'اسكرينه HD شفافة أصلية', group: 'اسكرينه', sold: 303, stock: 520, cost: 12, price: 65, badge: 'الأعلى مبيعاً #2' },
+        { id: 'prd-3', name: 'اسكرينه غزاله سيراميك', group: 'اسكرينه', sold: 162, stock: 245, cost: 22, price: 95, badge: 'هامش 331%' },
+        { id: 'prd-4', name: 'جراب أشكال أندرويد مضاد للصدمات', group: 'جراب', sold: 141, stock: 318, cost: 48, price: 120, badge: 'طلب يومي' },
+        { id: 'prd-5', name: 'Cover سلكون أيفون ماجد سيف', group: 'جراب', sold: 96, stock: 164, cost: 65, price: 165, badge: 'فئة ممتازة' },
+        { id: 'prd-6', name: 'بطارية نوكيا أصلية BL-5C', group: 'نوكيا', sold: 81, stock: 34, cost: 55, price: 125, badge: 'دوران سريع' },
+        { id: 'prd-7', name: 'كابل لادنيوم ميكرو شحن سريع', group: 'كابل', sold: 74, stock: 112, cost: 28, price: 95, badge: 'ضمان استبدال' },
+        { id: 'prd-8', name: 'صابع ببجي احترافي حراري', group: 'إكسسوار ألعاب', sold: 73, stock: 88, cost: 9, price: 35, badge: 'هامش مرتفع' },
+        { id: 'prd-9', name: 'شاحن تايب سي 25W سوبر فاست', group: 'شاحن', sold: 64, stock: 49, cost: 95, price: 245, badge: 'الأعلى إيراداً' },
+        { id: 'prd-10', name: 'سماعه بلوتوث AirPods Pro Copy', group: 'سماعه', sold: 52, stock: 41, cost: 165, price: 390, badge: 'فئة هدايا' }
+      ],
+      accounts: [
+        { id: 'acc-1', name: 'ايمن القاضي', role: 'مورد رئيسي', type: 'supplier', balance: 114825, purchases: 73022, withdrawals: 45350, paid: 13450, note: 'أكبر حساب مورد في الدفتر — أولوية جدولة سداد' },
+        { id: 'acc-2', name: 'محمد الجيلاني', role: 'مورد جملة', type: 'supplier', balance: 30000, purchases: 56000, withdrawals: 0, paid: 26000, note: 'توريد إكسسوارات وشواحن منتظم' },
+        { id: 'acc-3', name: 'او بي (O.B)', role: 'مورد وموزع', type: 'supplier', balance: 14000, purchases: 6105, withdrawals: 139865, paid: 131970, note: 'حركة سحب وسداد نشطة جداً عبر الخزنة (41,350 ج نقدي)' },
+        { id: 'acc-4', name: 'ايمن القاضي2222', role: 'حساب مورد فرعي', type: 'supplier', balance: 9310, purchases: 20510, withdrawals: 1250, paid: 12450, note: 'حساب طلبيات منفصل' },
+        { id: 'acc-5', name: 'ميدو مجدي', role: 'عميل آجل', type: 'customer', balance: 570, purchases: 1420, withdrawals: 0, paid: 850, note: 'رصيد مستحق للتحصيل' },
+        { id: 'acc-6', name: 'موسى', role: 'عميل آجل', type: 'customer', balance: 550, purchases: 950, withdrawals: 0, paid: 400, note: 'رصيد مستحق للتحصيل' },
+        { id: 'acc-7', name: 'محمود قهوه', role: 'عميل آجل', type: 'customer', balance: 440, purchases: 890, withdrawals: 0, paid: 450, note: 'متبقي فاتورة صيانة وإكسسوار' },
+        { id: 'acc-8', name: 'أحمد عصفور', role: 'عميل آجل', type: 'customer', balance: 250, purchases: 650, withdrawals: 0, paid: 400, note: 'رصيد صغير قيد التحصيل' },
+        { id: 'acc-9', name: 'أحمد عواد', role: 'عميل (دفعة مقدمة)', type: 'customer', balance: -390, purchases: 610, withdrawals: 0, paid: 1000, note: 'رصيد دائن لصالح العميل' },
+        { id: 'acc-10', name: 'احمد القاضي', role: 'موظف مبيعات وإدارة', type: 'employee', balance: 35665, salary: 5000, paid: 20435, note: 'راتب شهري 5,000 ج — مستحقات متراكمة بالدفتر' },
+        { id: 'acc-11', name: 'محمد القاضي', role: 'موظف / مسحوبات', type: 'employee', balance: -5706, salary: 0, paid: 5706, note: 'مسحوبات مدفوعة مقدماً' },
+        { id: 'acc-12', name: 'ايجار محل', role: 'التزام ثابت', type: 'employee', balance: 1000, salary: 6000, paid: 5000, note: 'إضافات 6,000 ج، مدفوع 5,000 ج، مسحوب 6,600 ج' }
+      ],
+      expenses: [
+        { id: 'exp-1', title: 'إيجار تأسيس المحل', category: 'تأسيس وإيجار', amount: 8000, date: '2025-10-05' },
+        { id: 'exp-2', title: 'شراء لاب توب الكاشير والإدارة', category: 'أصول وتجهيزات', amount: 7000, date: '2025-10-07' },
+        { id: 'exp-3', title: 'ترخيص برنامج MegaStore المحاسبي', category: 'برمجيات وأنظمة', amount: 5000, date: '2025-10-08' },
+        { id: 'exp-4', title: 'ترخيص يافطة المحل الخارجية', category: 'تراخيص ورسوم', amount: 3600, date: '2025-10-14' },
+        { id: 'exp-5', title: 'طباعة وبنر وهوية بصرية', category: 'دعاية وتسويق', amount: 3350, date: '2025-10-16' },
+        { id: 'exp-6', title: 'راوتر وشبكة إنترنت داخلية 5G', category: 'بنية تقنية', amount: 2000, date: '2025-10-18' },
+        { id: 'exp-7', title: 'استخراج سجل تجاري ومصروفات إدارية', category: 'تراخيص ورسوم', amount: 2000, date: '2025-10-22' },
+        { id: 'exp-8', title: 'مصروفات تشغيلية وكهرباء ونثرية مجمعة', category: 'تشغيل شهري', amount: 31403, date: '2025-11 → 2026-08' }
+      ],
+      safePayouts: [
+        { party: 'فواتير شراء نقدية مباشرة', amount: 67338.5 },
+        { party: 'عبدو / عبده (توريدات)', amount: 50000.0 },
+        { party: 'او بي (سدادات نقدية)', amount: 41350.0 },
+        { party: 'شركة ممكن (شحن وخدمات)', amount: 19000.0 },
+        { party: 'مصروفات عامة من الدرج', amount: 16888.0 },
+        { party: 'شركة أويه', amount: 14055.0 },
+        { party: 'بكر', amount: 7000.0 },
+        { party: 'شركة الوحش', amount: 5369.5 }
+      ]
+    },
+    store_2: {
+      id: 'store_2',
+      command: '/store2',
+      name: 'Second Store (فرع التوسع القادم)',
+      enName: 'Second Store · Isolated Slot',
+      category: 'مساحة معزولة جاهزة لربط محل أو مشروع برمجي ثانٍ',
+      owner: 'بانتظار أول مزامنة',
+      location: 'معزول بالكامل عبر n8n Store Router',
+      phone: '—',
+      device: 'Sync Agent Ready',
+      dbEngine: 'JSON / SQL Sync Adapter',
+      period: 'جاهز للتفعيل',
+      lastSync: 'بانتظار Latest_Backup_store_2.json',
+      cagStatus: 'standby',
+      cagHits: 0,
+      driveLinked: false,
+      systemPrompt: 'أنت مساعد ذكي مخصص حصرياً لـ Second Store (store_2). لا تخلط أي أرقام من store_1.',
+      aliases: ['/store2', 'store_2', 'second store'],
+      kpis: {
+        totalSales: 0, salesInvoices: 0, soldUnits: 0, estimatedCost: 0, estimatedProfit: 0,
+        profitMarginPct: 0, salesReturns: 0, returnInvoices: 0, returnUnits: 0,
+        totalPurchases: 0, purchaseInvoices: 0, purchasedUnits: 0, purchaseReturns: 0,
+        damagedValue: 0, damagedOps: 0, damagedUnits: 0, recordedExpenses: 0,
+        safeInflows: 0, safeOutflows: 0, inventorySkus: 0, activeSkus: 0, zeroSkus: 0,
+        inventoryGroups: 0, inventoryUnits: 0, inventoryCostValue: 0, inventoryRetailValue: 0,
+        lastInvoiceNo: 0, lastInvoiceAmount: 0
+      },
+      backups: {
+        activeFile: null,
+        archives: [],
+        purgedCount: 0
+      },
+      monthly: [],
+      categories: [],
+      products: [],
+      accounts: [],
+      expenses: [],
+      safePayouts: []
+    },
+    store_3: {
+      id: 'store_3',
+      command: '/store3',
+      name: 'Third Store (مشروع أو فرع ثالث)',
+      enName: 'Third Store · Isolated Slot',
+      category: 'مساحة معزولة جاهزة لربط محل أو Codebase مستقل',
+      owner: 'بانتظار أول مزامنة',
+      location: 'معزول بالكامل عبر n8n Store Router',
+      phone: '—',
+      device: 'Sync Agent Ready',
+      dbEngine: 'JSON / SQL Sync Adapter',
+      period: 'جاهز للتفعيل',
+      lastSync: 'بانتظار Latest_Backup_store_3.json',
+      cagStatus: 'standby',
+      cagHits: 0,
+      driveLinked: false,
+      systemPrompt: 'أنت مساعد ذكي مخصص حصرياً لـ Third Store (store_3). التزم بعزل السياق 100%.',
+      aliases: ['/store3', 'store_3', 'third store'],
+      kpis: {
+        totalSales: 0, salesInvoices: 0, soldUnits: 0, estimatedCost: 0, estimatedProfit: 0,
+        profitMarginPct: 0, salesReturns: 0, returnInvoices: 0, returnUnits: 0,
+        totalPurchases: 0, purchaseInvoices: 0, purchasedUnits: 0, purchaseReturns: 0,
+        damagedValue: 0, damagedOps: 0, damagedUnits: 0, recordedExpenses: 0,
+        safeInflows: 0, safeOutflows: 0, inventorySkus: 0, activeSkus: 0, zeroSkus: 0,
+        inventoryGroups: 0, inventoryUnits: 0, inventoryCostValue: 0, inventoryRetailValue: 0,
+        lastInvoiceNo: 0, lastInvoiceAmount: 0
+      },
+      backups: {
+        activeFile: null,
+        archives: [],
+        purgedCount: 0
+      },
+      monthly: [],
+      categories: [],
+      products: [],
+      accounts: [],
+      expenses: [],
+      safePayouts: []
+    }
+  }
+};

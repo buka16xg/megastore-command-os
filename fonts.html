@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="instinct">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مختبر اختيار الخطوط — Arabic &amp; English Typography Specimen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&family=Changa:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Rubik:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f0ea;
+      --surface: #fdfcfb;
+      --subtle: #ece5dc;
+      --ink: #1d2120;
+      --ink-2: rgba(29, 33, 32, 0.68);
+      --ink-3: rgba(29, 33, 32, 0.45);
+      --border: rgba(65, 48, 42, 0.12);
+      --accent: #539383;
+      --accent-soft: rgba(83, 147, 131, 0.15);
+      --terracotta: #d96146;
+
+      --sel-ar: 'IBM Plex Sans Arabic', sans-serif;
+      --sel-en: 'Plus Jakarta Sans', sans-serif;
+      --sel-serif: 'Instrument Serif', serif;
+      --sel-mono: 'JetBrains Mono', monospace;
+    }
+
+    [data-theme="apple-dark"] {
+      --bg: #08090d;
+      --surface: #13151c;
+      --subtle: #1c1f29;
+      --ink: #f5f5f7;
+      --ink-2: rgba(245, 245, 247, 0.68);
+      --ink-3: rgba(245, 245, 247, 0.42);
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #2997ff;
+      --accent-soft: rgba(41, 151, 255, 0.18);
+      --terracotta: #ff6961;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sel-ar);
+      line-height: 1.65;
+      padding: 24px 18px 90px;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+
+    .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+      position: sticky; top: 12px; z-index: 50; box-shadow: 0 12px 32px rgba(0,0,0,0.06);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 0.82rem; font-weight: 600; padding: 8px 15px; border-radius: 999px;
+      transition: all 0.22s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    /* Live Preview Stage */
+    .live-stage {
+      padding: 30px; border-radius: 26px; background: var(--surface); border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .active-combo-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 0.76rem; font-weight: 700;
+    }
+
+    .preview-ar-hero {
+      font-family: var(--sel-ar);
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    .preview-en-hero {
+      direction: ltr; text-align: left;
+      font-family: var(--sel-en);
+      font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .preview-en-hero em {
+      font-family: var(--sel-serif);
+      font-style: italic;
+      font-size: 1.22em;
+      color: var(--ink);
+      font-weight: 400;
+    }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+    }
+    .kpi-mini {
+      padding: 15px 18px; border-radius: 18px; background: var(--subtle); border: 1px solid var(--border);
+    }
+    .kpi-mini .lbl { font-family: var(--sel-ar); font-size: 0.8rem; color: var(--ink-2); }
+    .kpi-mini .num { font-family: var(--sel-mono); font-size: 1.45rem; font-weight: 700; margin-top: 4px; direction: ltr; text-align: right; }
+
+    .custom-input {
+      width: 100%; padding: 11px 15px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--ink); font-family: var(--sel-ar); font-size: 0.9rem; outline: none;
+    }
+
+    /* Ready Pairings */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+
+    .font-card {
+      padding: 20px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--border);
+      cursor: pointer; display: flex; flex-direction: column; gap: 10px; transition: all 0.22s ease;
+    }
+    .font-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .font-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tag-style { font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; background: var(--subtle); color: var(--ink-2); font-weight: 600; }
+
+    .sec-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 4px; }
+    .sec-sub { font-size: 0.84rem; color: var(--ink-2); margin-bottom: 10px; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; padding: 11px 18px; border-radius: 14px;
+      background: var(--ink); color: var(--surface); font-size: 0.82rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.25s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    svg { flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header -->
+    <header class="top-bar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+        <div>
+          <strong style="font-size:0.95rem;">مختبر اختيار الخطوط (العربية والإنجليزية)</strong>
+          <div style="font-size:0.73rem; color:var(--ink-2);">جرّب أي خط عربي مع أي خط إنجليزي مباشرة على بيانات القاضى 5G ثم اعتمد اختيارك</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="btn-theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.4 14.8A8.5 8.5 0 0 1 9.2 3.6a8.5 8.5 0 1 0 11.2 11.2z"/></svg>
+          <span>تبديل الوضع الداكن / الفاتح</span>
+        </button>
+        <button class="btn primary" id="btn-copy-choice">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.3l2.3 2.3 4.8-5"/></svg>
+          <span>نسخ التوليفة المختارة لإرسالها في المحادثة</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Interactive Stage -->
+    <section class="live-stage">
+      <div class="active-combo-bar">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <span style="font-size:0.8rem; color:var(--ink-2);">التوليفة المفعّلة الآن:</span>
+          <span class="chip" id="lbl-ar">العربي: IBM Plex Sans Arabic</span>
+          <span class="chip" id="lbl-en">الإنجليزي: Plus Jakarta Sans</span>
+          <span class="chip" id="lbl-mono">الأرقام: JetBrains Mono</span>
+        </div>
+        <span style="font-size:0.76rem; color:var(--ink-3);">انقر على أي بطاقة بالأسفل لتجربتها فوراً هنا</span>
+      </div>
+
+      <div class="preview-ar-hero" id="live-ar-sample">
+        يعمل القاضى 5G بنشاط متكامل، محققاً إجمالي مبيعات قدره 554,844 ج.م وصافي ربح تشغيلي 233,313.60 ج.م مع عزل سياق كامل عبر سيرفر Azure n8n.
+      </div>
+
+      <div class="preview-en-hero" id="live-en-sample">
+        <strong>El-Kady 5G Command OS</strong> — <em>Instinct editorial clarity</em> meets Apple fluid motion &amp; Hybrid Gemini CAG isolation.
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-mini">
+          <div class="lbl">إجمالي المبيعات (1,005 فاتورة)</div>
+          <div class="num">554,844.00 EGP</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="lbl">صافي الربح التقديري (~42%)</div>
+          <div class="num">+233,313.60 EGP</div>
+        </div>
+        <div class="kpi-mini">
+          <div class="lbl">قيمة المخزون (5,416 قطعة)</div>
+          <div class="num">646,440.00 EGP</div>
+        </div>
+      </div>
+
+      <input type="text" class="custom-input" id="custom-text-inp" placeholder="اكتب أي جملة عربية أو إنجليزية هنا لمعاينتها فوراً بكل الخطوط بالأسفل..." />
+    </section>
+
+    <!-- 1. Curated Ready Pairings -->
+    <section>
+      <div class="sec-title">1. توليفات جاهزة متناسقة مع أسلوب Instinct × Apple (بنقرة واحدة)</div>
+      <div class="sec-sub">اختر توليفة متكاملة أو خصّص الخط العربي والإنجليزي كلّاً على حدة من الأقسام التالية</div>
+      <div class="grid-3" id="presets-grid"></div>
+    </section>
+
+    <!-- 2. Arabic Fonts -->
+    <section>
+      <div class="sec-title">2. الخطوط العربية الاحترافية (7 خطوط مختارة للواجهات والبيانات)</div>
+      <div class="sec-sub">مرتبة من الطابع الهندسي الدقيق (Apple / Linear) إلى الطابع التحريري الدافئ والحديث</div>
+      <div class="grid-2" id="arabic-grid"></div>
+    </section>
+
+    <!-- 3. English UI & Editorial Fonts -->
+    <section>
+      <div class="sec-title">3. الخطوط الإنجليزية وخطوط الأرقام (English UI, Editorial Serif &amp; Tabular Mono)</div>
+      <div class="sec-sub">لعناوين الـ Workflows، المصطلحات التقنية، والأرقام المالية الدقيقة</div>
+      <div class="grid-2" id="english-grid"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const PRESETS = [
+        {
+          id: 'p1',
+          title: 'التوليفة الهندسية النظيفة (Apple × Instinct)',
+          badge: 'المعتمدة حالياً · مُوصى بها',
+          ar: 'IBM Plex Sans Arabic',
+          en: 'Plus Jakarta Sans',
+          serif: 'Instrument Serif',
+          mono: 'JetBrains Mono',
+          desc: 'توازن مثالي بين وضوح الحروف العربية في الجداول الصغيرة وأناقة العناوين التحريرية.'
+        },
+        {
+          id: 'p2',
+          title: 'توليفة الواجهات السلسة الحديثة (Modern SaaS)',
+          badge: 'مريحة جداً للقراءة الطويلة',
+          ar: 'Readex Pro',
+          en: 'Inter',
+          serif: 'Instrument Serif',
+          mono: 'IBM Plex Mono',
+          desc: 'خط عربي مصمم خصيصاً لشاشات التحكم والـ Dashboards مع خط Inter القياسي عالمياً.'
+        },
+        {
+          id: 'p3',
+          title: 'التوليفة المعمارية الحادة (Executive Bold)',
+          badge: 'طابع فخم وقوي للعناوين',
+          ar: 'Alexandria',
+          en: 'Space Grotesk',
+          serif: 'Cormorant Garamond',
+          mono: 'JetBrains Mono',
+          desc: 'حروف هندسية عريضة تبرز الأرقام والعناوين الرئيسية في بطاقات الـ Bento.'
+        }
+      ];
+
+      const ARABIC_FONTS = [
+        { name: 'IBM Plex Sans Arabic', style: 'هندسي تقني متوازن (IBM / Apple Feel)', note: 'أفضل قراءة للأرقام والجداول الكثيفة والنصوص التفاعلية.' },
+        { name: 'Readex Pro', style: 'انسيابي مريح للعين (Modern UI)', note: 'مصمم خصيصاً لتجربة القراءة الرقمية السلسة بدون إجهاد بصري.' },
+        { name: 'Alexandria', style: 'هندسي عصري أنيق (Geometric Display)', note: 'يعطي حضوراً فخماً وحديثاً للعناوين الرئيسية والبطاقات.' },
+        { name: 'Cairo', style: 'كلاسيكي حديث شهير (Balanced Neo-Kufi)', note: 'واضح ومألوف جداً في التطبيقات المالية والإدارية المصرية والعربية.' },
+        { name: 'Tajawal', style: 'ناعم وخفيف (Minimalist Light)', note: 'مسافات مريحة ووزن هادئ يناسب الخلفيات الدافئة على طريقة Instinct.' },
+        { name: 'Noto Kufi Arabic', style: 'كوفي هندسي رسمي (Structured Kufi)', note: 'استقامة صارمة في السطر تناسب أشرطة الأدوات والأزرار.' },
+        { name: 'Rubik', style: 'حواف دائرية ودودة (Soft Rounded)', note: 'ممتاز للواجهات التفاعلية السريعة والبطاقات العائمة.' }
+      ];
+
+      const ENGLISH_FONTS = [
+        { name: 'Plus Jakarta Sans', role: 'en', style: 'Clean Geometric Sans', note: 'بديل عصري أنيق لـ SF Pro و GT America.' },
+        { name: 'Inter', role: 'en', style: 'Precision Interface Sans', note: 'الخط الأكثر دقة للواجهات التقنية ولوحات البيانات.' },
+        { name: 'DM Sans', role: 'en', style: 'Warm Low-Contrast Sans', note: 'قريب جداً من روح Melange Grotesk المستخدم في Instinct.' },
+        { name: 'Space Grotesk', role: 'en', style: 'Tech Architectural Sans', note: 'طابع هندسي مميز للكلمات الإنجليزية وأسماء المسارات.' },
+        { name: 'Instrument Serif', role: 'serif', style: 'Editorial Display Serif', note: 'نفس روح خط Aime التحريري في عناوين Instinct.' },
+        { name: 'JetBrains Mono', role: 'mono', style: 'Tabular Financial Mono', note: 'محاذاة عمودية دقيقة 100% للأرقام والعملات والأكواد.' }
+      ];
+
+      let current = {
+        ar: 'IBM Plex Sans Arabic',
+        en: 'Plus Jakarta Sans',
+        serif: 'Instrument Serif',
+        mono: 'JetBrains Mono',
+        presetId: 'p1'
+      };
+
+      let customSample = '';
+
+      function applyChoice() {
+        const root = document.documentElement.style;
+        root.setProperty('--sel-ar', `'${current.ar}', sans-serif`);
+        root.setProperty('--sel-en', `'${current.en}', sans-serif`);
+        root.setProperty('--sel-serif', `'${current.serif}', serif`);
+        root.setProperty('--sel-mono', `'${current.mono}', monospace`);
+
+        document.getElementById('lbl-ar').textContent = `العربي: ${current.ar}`;
+        document.getElementById('lbl-en').textContent = `الإنجليزي: ${current.en}`;
+        document.getElementById('lbl-mono').textContent = `الأرقام: ${current.mono}`;
+
+        renderCards();
+      }
+
+      function showToast(txt) {
+        const t = document.getElementById('toast');
+        t.textContent = txt;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2800);
+      }
+
+      function renderCards() {
+        const sampleAr = customSample || 'القاضى 5G — إجمالي المبيعات 554,844 ج.م وصافي الربح 233,313.60 ج.م بنسبة 42%';
+        const sampleEn = customSample || 'Hybrid Gemini CAG · Store Router 1+3 Backup Vault · 4,963 Active Records';
+
+        document.getElementById('presets-grid').innerHTML = PRESETS.map(p => `
+          <div class="font-card ${current.presetId === p.id ? 'selected' : ''}" data-preset="${p.id}">
+            <div class="card-top">
+              <strong style="font-size:0.92rem;">${p.title}</strong>
+              <span class="tag-style">${p.badge}</span>
+            </div>
+            <div style="font-family:'${p.ar}', sans-serif; font-size:1.08rem; font-weight:600; margin-top:4px;">
+              ${sampleAr.slice(0, 72)}
+            </div>
+            <div style="direction:ltr; text-align:left; font-family:'${p.en}', sans-serif; font-size:0.9rem; color:var(--ink-2);">
+              ${p.ar} + ${p.en}
+            </div>
+            <div style="font-size:0.78rem; color:var(--ink-3);">${p.desc}</div>
+          </div>
+        `).join('');
+
+        document.getElementById('arabic-grid').innerHTML = ARABIC_FONTS.map(f => `
+          <div class="font-card ${current.ar === f.name ? 'selected' : ''}" data-pick-ar="${f.name}">
+            <div class="card-top">
+              <strong style="font-family:'${f.name}', sans-serif; font-size:1.05rem;">${f.name}</strong>
+              <span class="tag-style">${f.style}</span>
+            </div>
+            <div style="font-family:'${f.name}', sans-serif; font-size:1.18rem; font-weight:600; line-height:1.6;">
+              ${sampleAr}
+            </div>
+            <div style="font-family:'${f.name}', sans-serif; font-size:0.86rem; color:var(--ink-2);">
+              أوزان الخط: <span style="font-weight:400">عادي 400</span> · <span style="font-weight:500">متوسط 500</span> · <span style="font-weight:700">عريض 700</span> — ${f.note}
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('english-grid').innerHTML = ENGLISH_FONTS.map(f => {
+          const isSel = current[f.role] === f.name;
+          return `
+            <div class="font-card ${isSel ? 'selected' : ''}" data-pick-en="${f.name}" data-role="${f.role}">
+              <div class="card-top">
+                <strong style="font-family:'${f.name}', sans-serif; font-size:1.02rem; direction:ltr;">${f.name}</strong>
+                <span class="tag-style">${f.style}</span>
+              </div>
+              <div style="direction:ltr; text-align:left; font-family:'${f.name}', monospace; font-size:1.12rem; font-weight:600;">
+                ${f.role === 'mono' ? '554,844.00 EGP · +42.05% · /webhook/store-cag' : sampleEn}
+              </div>
+              <div style="font-size:0.8rem; color:var(--ink-2);">${f.note}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.addEventListener('click', e => {
+        const pCard = e.target.closest('[data-preset]');
+        if (pCard) {
+          const p = PRESETS.find(x => x.id === pCard.dataset.preset);
+          if (p) {
+            current = { ar: p.ar, en: p.en, serif: p.serif, mono: p.mono, presetId: p.id };
+            applyChoice();
+            showToast(`تم تفعيل: ${p.ar} + ${p.en}`);
+          }
+          return;
+        }
+        const arCard = e.target.closest('[data-pick-ar]');
+        if (arCard) {
+          current.ar = arCard.dataset.pickAr;
+          current.presetId = '';
+          applyChoice();
+          showToast(`تم اختيار الخط العربي: ${current.ar}`);
+          return;
+        }
+        const enCard = e.target.closest('[data-pick-en]');
+        if (enCard) {
+          const role = enCard.dataset.role || 'en';
+          current[role] = enCard.dataset.pickEn;
+          current.presetId = '';
+          applyChoice();
+          showToast(`تم اختيار الخط الإنجليزي: ${enCard.dataset.pickEn}`);
+        }
+      });
+
+      document.getElementById('custom-text-inp').addEventListener('input', e => {
+        customSample = e.target.value.trim();
+        if (customSample) {
+          document.getElementById('live-ar-sample').textContent = customSample;
+        }
+        renderCards();
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.getAttribute('data-theme') === 'apple-dark' ? 'instinct' : 'apple-dark';
+        root.setAttribute('data-theme', next);
+      });
+
+      document.getElementById('btn-copy-choice').addEventListener('click', () => {
+        const msg = `اعتمد الخط العربي: ${current.ar} + الخط الإنجليزي: ${current.en} + خط الأرقام: ${current.mono}`;
+        if (window.mausbot && typeof window.mausbot.send === 'function') {
+          window.mausbot.send(msg);
+        }
+        try { navigator.clipboard.writeText(msg); } catch (_) {}
+        showToast('تم نسخ اختيارك — أرسله لي في المحادثة لأطبقه فوراً على الموقع!');
+      });
+
+      applyChoice();
+    })();
+  </script>
+</body>
+</html>
