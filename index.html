@@ -62,7 +62,7 @@
         <button class="nav-pill-btn" data-goto="sec-finance">المبيعات والخزنة</button>
         <button class="nav-pill-btn" data-goto="sec-inventory">المخزون والتسعير</button>
         <button class="nav-pill-btn" data-goto="sec-ledger">الموردون والرواتب</button>
-        <button class="nav-pill-btn" data-goto="sec-assistant">مساعد @Yozhi16_bot</button>
+        <button class="nav-pill-btn" data-goto="sec-assistant">المساعد الذكي AI</button>
       </nav>
 
       <div class="header-actions">
@@ -320,40 +320,188 @@
     </section>
 
     <!-- ==================================================================
-         SECTION 6: Live @Yozhi16_bot & Hybrid Gemini CAG Console
+         SECTION 6: Live Interactive AI Copilot & Hybrid Gemini CAG Console
          ================================================================== -->
     <section id="sec-assistant" class="section-block">
       <div class="section-head apple-reveal">
         <div>
-          <div class="section-eyebrow">@Yozhi16_bot · Gemini 3.5 Flash-Lite CAG</div>
-          <h2 class="section-title">وحدة الاستعلام الذكي وموجّه أوامر تليجرام المباشر</h2>
+          <div class="section-eyebrow">Live CAG Copilot · Gemini 3.5 · @Yozhi16_bot</div>
+          <h2 class="section-title">المساعد الذكي التفاعلي والتحكم بالأوامر الطبيعية</h2>
         </div>
-        <button class="action-btn" id="btn-open-telegram"><span data-ui-icon="send"></span><span>فتح @Yozhi16_bot في تليجرام</span></button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="action-btn" id="btn-ai-settings" title="إعدادات الذكاء الاصطناعي والربط">
+            <span data-ui-icon="settings" data-ui-size="15"></span>
+            <span>إعدادات AI</span>
+          </button>
+          <button class="action-btn" id="btn-open-telegram">
+            <span data-ui-icon="send" data-ui-size="15"></span>
+            <span>فتح @Yozhi16_bot</span>
+          </button>
+        </div>
       </div>
 
       <div class="bento-grid-12">
-        <div class="bento-card col-8 apple-reveal" style="--delay: 40ms">
-          <div class="chat-stream" id="cag-chat-stream"></div>
-          <form class="chat-input-bar" id="cag-chat-form">
-            <input type="text" id="cag-chat-input" class="form-input" style="flex:1;" placeholder="اسأل عن أي رقم أو مورد أو نفّذ أمراً مثل /status أو /stores أو: ما خطة سداد ايمن القاضي؟" />
-            <button type="submit" class="action-btn solid"><span data-ui-icon="send" data-ui-size="15"></span><span>إرسال</span></button>
+        <div class="bento-card col-8 apple-reveal ai-console-card" style="--delay: 40ms">
+          <!-- AI Status & Mode Bar -->
+          <div class="ai-toolbar">
+            <div class="ai-status-pill" id="ai-live-status-pill">
+              <span class="ai-status-dot"></span>
+              <span id="ai-live-status-text">جاري فحص اتصال Gemini...</span>
+            </div>
+            <div class="ai-controls-cluster">
+              <div class="ai-segmented" role="group" aria-label="سرعة التحليل">
+                <button type="button" class="ai-seg-btn active" data-ai-mode="fast" title="استجابة فائقة السرعة (Flash-Lite)">
+                  <span data-ui-icon="bolt" data-ui-size="13"></span>
+                  <span>سريع</span>
+                </button>
+                <button type="button" class="ai-seg-btn" data-ai-mode="deep" title="تحليل مالي واستراتيجي أعمق (Flash)">
+                  <span data-ui-icon="cpu" data-ui-size="13"></span>
+                  <span>عميق</span>
+                </button>
+              </div>
+              <select id="ai-tone-select" class="ai-tone-select" title="أسلوب حديث المساعد">
+                <option value="egyptian">مصري ذكي</option>
+                <option value="cfo">مستشار مالي</option>
+                <option value="concise">مختصر تنفيذي</option>
+              </select>
+              <button type="button" class="ai-icon-btn" id="btn-ai-clear" title="بدء محادثة جديدة لهذا المخزن">
+                <span data-ui-icon="trash" data-ui-size="14"></span>
+              </button>
+              <button type="button" class="ai-icon-btn" id="btn-ai-popout" title="فتح المساعد العائم (Ctrl+J)">
+                <span data-ui-icon="expand" data-ui-size="14"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Context snippet pill when text is selected -->
+          <div class="ai-context-chip" id="ai-inline-ctx" style="display:none">
+            <span data-ui-icon="sparkles" data-ui-size="13"></span>
+            <span class="ai-context-chip-text" id="ai-inline-ctx-text"></span>
+            <button type="button" class="pin-remove" data-clear-ai-ctx title="إزالة السياق">&times;</button>
+          </div>
+
+          <!-- Chat Stream -->
+          <div class="chat-stream ai-chat-stream-lg" id="cag-chat-stream" aria-live="polite"></div>
+
+          <!-- Dynamic Follow-Up Chips -->
+          <div class="ai-followups-row" id="ai-inline-followups"></div>
+
+          <!-- Input Composer -->
+          <form class="chat-input-bar ai-composer" id="cag-chat-form">
+            <button type="button" class="ai-mic-btn" id="btn-ai-mic-inline" title="تحدث بالصوت (عربي مصري)">
+              <span data-ui-icon="mic" data-ui-size="16"></span>
+            </button>
+            <input type="text" id="cag-chat-input" class="form-input ai-input-field" autocomplete="off" placeholder="اسألني أي سؤال أو نفّذ أمراً: سجل مصروف كهرباء 1500 · سدد 5000 لايمن القاضي · قارن يناير ويوليو..." />
+            <button type="button" class="action-btn ai-stop-btn" id="btn-ai-stop-inline" style="display:none" title="إيقاف الكتابة">
+              <span data-ui-icon="stop" data-ui-size="14"></span>
+              <span>إيقاف</span>
+            </button>
+            <button type="submit" class="action-btn solid ai-send-btn" id="btn-ai-send-inline">
+              <span data-ui-icon="send" data-ui-size="15"></span>
+              <span>إرسال</span>
+            </button>
           </form>
         </div>
 
-        <div class="bento-card col-4 apple-reveal" style="--delay: 100ms">
-          <h3 style="font-size:1rem; font-weight:700; margin-bottom:8px;">أوامر سريعة بنقرة واحدة</h3>
-          <p class="section-desc" style="margin-bottom:12px;">تُنفّذ مباشرة على سياق المخزن المعزول أو تُرسل لبوت تليجرام</p>
-          <div style="display:flex; flex-direction:column; gap:8px;" id="quick-cag-prompts">
-            <button class="action-btn" data-cag-q="حلّل لي أعلى 3 شهور ربحية ولماذا ارتفع الهامش في الصيف؟"><span data-ui-icon="trend"></span><span>تحليل شهور الذروة وهامش الصيف</span></button>
-            <button class="action-btn" data-cag-q="اقترح جدول سداد عملي لمديونية ايمن القاضي ومحمد الجيلاني من التدفق النقدي"><span data-ui-icon="card"></span><span>خطة جدولة سداد الموردين</span></button>
-            <button class="action-btn" data-cag-q="ما هي الأصناف الأسرع دوراناً التي تحتاج إعادة طلب فوري؟"><span data-ui-icon="box"></span><span>توصيات إعادة الطلب للمخزون</span></button>
-            <button class="action-btn" data-cag-q="/status"><span data-ui-icon="settings"></span><span>فحص حالة الكاش (/status)</span></button>
-            <button class="action-btn" data-cag-q="/stores"><span data-ui-icon="layers"></span><span>استعراض خريطة المخازن (/stores)</span></button>
+        <div class="col-4 ai-side-stack">
+          <!-- Proactive Live Diagnostic Alerts -->
+          <div class="bento-card apple-reveal" style="--delay: 80ms">
+            <div class="ai-side-head">
+              <span data-ui-icon="radar" data-ui-size="16"></span>
+              <h3>تنبيهات ذكية استباقية</h3>
+            </div>
+            <p class="section-desc" style="margin-bottom:10px;">تُفحص تلقائياً من أرقام المخزن الحية — انقر على أي تنبيه لتحليله فوراً</p>
+            <div class="ai-alerts-list" id="ai-smart-alerts"></div>
+          </div>
+
+          <!-- Smart Quick Prompts & Executable Commands -->
+          <div class="bento-card apple-reveal" style="--delay: 120ms">
+            <div class="ai-side-head">
+              <span data-ui-icon="sparkles" data-ui-size="16"></span>
+              <h3>أوامر واستعلامات ذكية</h3>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-top:10px;" id="quick-cag-prompts">
+              <button class="action-btn" data-cag-q="اديني تقرير تنفيذي وتقييم صحة المحل مع أهم 3 أولويات"><span data-ui-icon="barChart"></span><span>تقرير تنفيذي + درجة صحة المحل</span></button>
+              <button class="action-btn" data-cag-q="قارن بين يناير ويوليو في المبيعات والربح والهامش"><span data-ui-icon="trend"></span><span>مقارنة ذكية: يناير مقابل يوليو</span></button>
+              <button class="action-btn" data-cag-q="اعمل خطة سداد عملية لأيمن القاضي على 6 شهور"><span data-ui-icon="card"></span><span>جدولة سداد ايمن القاضي (6 شهور)</span></button>
+              <button class="action-btn" data-cag-q="توقع المبيعات والأرباح للشهر القادم وربع السنة"><span data-ui-icon="calendar"></span><span>توقع المبيعات والأرباح القادمة</span></button>
+              <button class="action-btn" data-cag-q="سجّل مصروف كهرباء المحل 1500 جنيه"><span data-ui-icon="receipt"></span><span>جرّب أمر حي: قيد مصروف 1,500 ج</span></button>
+              <button class="action-btn" data-cag-q="/help"><span data-ui-icon="help"></span><span>عرض كل الأوامر التفاعلية (/help)</span></button>
+            </div>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Floating AI Copilot Orb & Glass Slide-Over Drawer (Ctrl+J) -->
+  <button type="button" id="ai-copilot-fab" aria-label="فتح المساعد الذكي التفاعلي" title="المساعد الذكي (Ctrl+J)">
+    <span class="ai-fab-ring"></span>
+    <span data-ui-icon="sparkles" data-ui-size="20"></span>
+    <span class="ai-fab-label">اسأل AI</span>
+    <span class="kbd-badge ai-fab-kbd">Ctrl+J</span>
+  </button>
+
+  <aside id="ai-copilot-drawer" aria-label="المساعد الذكي العائم" aria-hidden="true">
+    <div class="ai-drawer-head">
+      <div class="ai-drawer-brand">
+        <div class="ai-drawer-orb"><span data-ui-icon="sparkles" data-ui-size="16"></span></div>
+        <div>
+          <div class="ai-drawer-title">المساعد الذكي · <span id="ai-drawer-store-name">القاضى 5G</span></div>
+          <div class="ai-drawer-sub">
+            <span class="ai-status-dot small" id="ai-drawer-dot"></span>
+            <span id="ai-drawer-status-text">متصل بالسياق الحي</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; align-items:center;">
+        <button type="button" class="ai-icon-btn" id="btn-drawer-settings" title="إعدادات الذكاء الاصطناعي">
+          <span data-ui-icon="settings" data-ui-size="14"></span>
+        </button>
+        <button type="button" class="ai-icon-btn" id="btn-drawer-clear" title="محادثة جديدة">
+          <span data-ui-icon="trash" data-ui-size="14"></span>
+        </button>
+        <button type="button" class="ai-icon-btn" id="btn-drawer-close" title="إغلاق (Esc)">
+          <span data-ui-icon="close" data-ui-size="15"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ai-drawer-modebar">
+      <div class="ai-segmented" role="group">
+        <button type="button" class="ai-seg-btn active" data-ai-mode="fast">
+          <span data-ui-icon="bolt" data-ui-size="12"></span><span>سريع</span>
+        </button>
+        <button type="button" class="ai-seg-btn" data-ai-mode="deep">
+          <span data-ui-icon="cpu" data-ui-size="12"></span><span>عميق</span>
+        </button>
+      </div>
+      <span class="ai-drawer-hint">ينفّذ أوامر مباشرة مع إمكانية التراجع</span>
+    </div>
+
+    <div class="ai-context-chip drawer" id="ai-drawer-ctx" style="display:none">
+      <span data-ui-icon="sparkles" data-ui-size="12"></span>
+      <span class="ai-context-chip-text" id="ai-drawer-ctx-text"></span>
+      <button type="button" class="pin-remove" data-clear-ai-ctx title="إزالة السياق">&times;</button>
+    </div>
+
+    <div class="chat-stream ai-drawer-stream" id="ai-drawer-stream" aria-live="polite"></div>
+
+    <div class="ai-followups-row drawer" id="ai-drawer-followups"></div>
+
+    <form class="chat-input-bar ai-composer drawer" id="ai-drawer-form">
+      <button type="button" class="ai-mic-btn" id="btn-ai-mic-drawer" title="تحدث بالصوت">
+        <span data-ui-icon="mic" data-ui-size="15"></span>
+      </button>
+      <input type="text" id="ai-drawer-input" class="form-input ai-input-field" autocomplete="off" placeholder="اسأل أو أعطِ أمراً مباشراً..." />
+      <button type="button" class="action-btn ai-stop-btn" id="btn-ai-stop-drawer" style="display:none" title="إيقاف">
+        <span data-ui-icon="stop" data-ui-size="13"></span>
+      </button>
+      <button type="submit" class="action-btn solid ai-send-btn" id="btn-ai-send-drawer" title="إرسال">
+        <span data-ui-icon="send" data-ui-size="14"></span>
+      </button>
+    </form>
+  </aside>
 
   <!-- Persistent Comparison Pin Dock -->
   <aside id="pinned-dock" aria-label="لوحة المقارنة المثبتة">
@@ -374,6 +522,7 @@
 
   <script src="./icons.js"></script>
   <script src="./data.js"></script>
+  <script src="./ai-engine.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

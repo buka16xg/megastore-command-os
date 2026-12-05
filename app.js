@@ -694,71 +694,819 @@
   }
 
   // =========================================================================
-  // 6. Smart CAG Assistant & Telegram @Yozhi16_bot Console
+  // 6. Live Interactive AI Copilot (Gemini 3.5 Proxy + Deep Local Engine + Actions)
   // =========================================================================
-  function initChatWelcome() {
-    const stream = document.getElementById('cag-chat-stream');
-    if (stream.children.length > 0) return;
-    appendChatBubble('bot', 'أهلاً بك في وحدة الاستعلام والتحكم المباشر المرتبطة بـ **Hybrid Gemini CAG** وبوت **`@Yozhi16_bot`**. يمكنك تحديد أي نص في الصفحة والضغط على **"حلّل عبر CAG"** أو كتابة أي سؤال مالي أو أمر مثل `/status` أو `/stores` هنا.');
+  let aiConfig = window.MegaStoreAI
+    ? window.MegaStoreAI.loadConfig()
+    : { tone: 'egyptian', model: 'gemini-3.5-flash-lite', deepMode: false, streaming: true, byokMode: 'auto' };
+  let aiServerStatus = { serverConfigured: false, provider: 'local', model: 'smart-cag-local' };
+  let aiMessages = [];
+  let aiPendingContext = '';
+  let aiUndoSnapshots = {};
+  let aiIsBusy = false;
+  let aiStreamCancel = null;
+  let aiSpeechRec = null;
+
+  function aiWelcomeMessage(store) {
+    const k = store.kpis || {};
+    const liveNote = aiServerStatus.serverConfigured
+      ? 'متصل حياً بمحرك **Gemini 3.5** (`' + (aiServerStatus.model || 'gemini-3.5-flash-lite') + '`) مع ذاكرة محادثة وتنفيذ أوامر مباشرة.'
+      : 'جاهز بالمحرك التحليلي الذكي المعزول على بياناتك الحية (تقدر كمان تربط مفتاح Gemini من **إعدادات AI** في أي وقت).';
+    const body = k.totalSales
+      ? 'أهلاً بيك! أنا مساعدك الذكي المعزول لمخزن **' + store.name + '** (`' + store.id + '`). ' + liveNote +
+        '\n\nاسألني أي حاجة بالعادي أو بالمصري، أو اديني أمر أنفّذه فوراً على الداشبورد (مع زر **تراجع**) زي:' +
+        '\n- `سجل مصروف كهرباء 1500 جنيه`' +
+        '\n- `سدد 5000 لايمن القاضي`' +
+        '\n- `ارفع سعر اسكرينه فاميه لـ 95`' +
+        '\n- `قارن بين يناير ويوليو`'
+      : 'أهلاً بيك في **' + store.name + '** (`' + store.id + '`). المساحة دي معزولة تماماً وبانتظار أول مزامنة. قولي **"بدّل إلى القاضى 5G"** أو **"اعمل مزامنة وتدوير"**.';
+    return {
+      id: 'welcome-' + store.id,
+      role: 'bot',
+      text: body,
+      provider: aiServerStatus.serverConfigured ? 'gemini-server' : 'local',
+      model: aiServerStatus.serverConfigured ? (aiServerStatus.model || 'gemini-3.5-flash-lite') : 'smart-cag-local',
+      followUps: k.totalSales
+        ? ['اديني تقرير تنفيذي وتقييم صحة المحل', 'قارن بين يناير ويوليو', 'خطة سداد ايمن القاضي على 6 شهور']
+        : ['بدّل إلى القاضى 5G', 'اعمل مزامنة وتدوير الآن', '/stores'],
+      executedActions: []
+    };
   }
 
-  function appendChatBubble(role, text) {
-    const stream = document.getElementById('cag-chat-stream');
-    const div = document.createElement('div');
-    div.className = `chat-bubble ${role}`;
-    div.innerHTML = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-    stream.appendChild(div);
-    stream.scrollTop = stream.scrollHeight;
+  function updateAiStatusIndicators() {
+    const pill = document.getElementById('ai-live-status-pill');
+    const txt = document.getElementById('ai-live-status-text');
+    const dDot = document.getElementById('ai-drawer-dot');
+    const dTxt = document.getElementById('ai-drawer-status-text');
+    const dStore = document.getElementById('ai-drawer-store-name');
+    if (dStore) dStore.textContent = getStore().name;
+
+    const usingByok = Boolean(
+      aiConfig.clientGeminiKey &&
+      (aiConfig.byokMode === 'gemini-client' || (aiConfig.byokMode === 'auto' && !aiServerStatus.serverConfigured))
+    );
+    const usingWebhook = Boolean(aiConfig.byokMode === 'webhook' && aiConfig.clientWebhookUrl);
+    const usingServer = Boolean(aiServerStatus.serverConfigured && aiConfig.byokMode === 'auto');
+    const activeModel = aiConfig.deepMode
+      ? 'gemini-3.5-flash'
+      : (aiConfig.model || aiServerStatus.model || 'gemini-3.5-flash-lite');
+
+    let label = 'المحرك التحليلي الذكي (محلي حي)';
+    let shortLabel = 'ذكاء تحليلي محلي حي';
+    let isLive = false;
+
+    if (aiConfig.byokMode === 'local-only') {
+      label = 'الوضع المحلي الذكي (أوفلاين)';
+      shortLabel = 'محلي أوفلاين';
+    } else if (usingServer) {
+      label = activeModel + ' · متصل حياً بالسيرفر';
+      shortLabel = activeModel + ' · متصل حياً';
+      isLive = true;
+    } else if (usingByok) {
+      label = activeModel + ' · مفتاحك المحلي';
+      shortLabel = activeModel + ' · BYOK';
+      isLive = true;
+    } else if (usingWebhook) {
+      label = 'متصل بمسار n8n Webhook';
+      shortLabel = 'n8n Webhook حي';
+      isLive = true;
+    }
+
+    if (pill) pill.classList.toggle('is-live', isLive);
+    if (txt) txt.textContent = label;
+    if (dDot) dDot.classList.toggle('is-live', isLive);
+    if (dTxt) dTxt.textContent = shortLabel;
+
+    document.querySelectorAll('[data-ai-mode]').forEach(btn => {
+      const m = btn.getAttribute('data-ai-mode');
+      btn.classList.toggle('active', (m === 'deep') === Boolean(aiConfig.deepMode));
+    });
+    const toneSel = document.getElementById('ai-tone-select');
+    if (toneSel && toneSel.value !== aiConfig.tone) toneSel.value = aiConfig.tone;
   }
 
-  function generateSmartCagReply(query) {
+  function updateAiContextChips() {
+    const has = Boolean(aiPendingContext && aiPendingContext.trim());
+    const short = has
+      ? 'سياق محدد: "' + aiPendingContext.slice(0, 72) + (aiPendingContext.length > 72 ? '…' : '') + '"'
+      : '';
+    const inBox = document.getElementById('ai-inline-ctx');
+    const inTxt = document.getElementById('ai-inline-ctx-text');
+    const drBox = document.getElementById('ai-drawer-ctx');
+    const drTxt = document.getElementById('ai-drawer-ctx-text');
+    if (inBox) inBox.style.display = has ? 'flex' : 'none';
+    if (inTxt) inTxt.textContent = short;
+    if (drBox) drBox.style.display = has ? 'flex' : 'none';
+    if (drTxt) drTxt.textContent = short;
+  }
+
+  function renderSmartAlerts() {
+    const container = document.getElementById('ai-smart-alerts');
+    if (!container || !window.MegaStoreAI) return;
+    const alerts = window.MegaStoreAI.computeSmartAlerts(getStore());
+    container.innerHTML = alerts.map(a =>
+      '<button type="button" class="ai-alert-item sev-' + a.severity + '" data-cag-q="' + escapeHtml(a.prompt) + '">' +
+        '<span class="ai-alert-left">' +
+          '<span class="ai-alert-icon">' + (window.uiIcon ? window.uiIcon(a.icon, 14) : '') + '</span>' +
+          '<span class="ai-alert-title">' + escapeHtml(a.title) + '</span>' +
+        '</span>' +
+        '<span class="ai-alert-metric">' + escapeHtml(a.metric) + '</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function renderFollowUpChips(list) {
+    const items = Array.isArray(list) ? list.filter(Boolean).slice(0, 4) : [];
+    const html = items.map(q =>
+      '<button type="button" class="ai-followup-chip" data-cag-q="' + escapeHtml(q) + '">' +
+        (window.uiIcon ? window.uiIcon('sparkles', 12) : '') +
+        '<span>' + escapeHtml(q) + '</span>' +
+      '</button>'
+    ).join('');
+    const inlineEl = document.getElementById('ai-inline-followups');
+    const drawerEl = document.getElementById('ai-drawer-followups');
+    if (inlineEl) inlineEl.innerHTML = html;
+    if (drawerEl) drawerEl.innerHTML = html;
+  }
+
+  function buildBubbleHtml(msg) {
+    if (msg.role === 'user') {
+      return escapeHtml(msg.text).replace(/\n/g, '<br/>');
+    }
+    const bodyHtml = window.MegaStoreAI
+      ? window.MegaStoreAI.renderRichMarkdown(msg.text)
+      : escapeHtml(msg.text).replace(/\n/g, '<br/>');
+
+    let actionsHtml = '';
+    if (Array.isArray(msg.executedActions) && msg.executedActions.length > 0) {
+      actionsHtml = '<div class="ai-actions-stack">' + msg.executedActions.map(act =>
+        '<div class="ai-action-card ' + (act.undone ? 'undone' : '') + '" data-act-card="' + act.id + '">' +
+          '<span class="ai-action-label">' +
+            (window.uiIcon ? window.uiIcon('check', 14) : '') +
+            '<span>' + escapeHtml(act.summary) + '</span>' +
+          '</span>' +
+          (act.canUndo
+            ? '<button type="button" class="ai-undo-btn" data-undo-act="' + act.id + '"' + (act.undone ? ' disabled' : '') + '>' +
+                (window.uiIcon ? window.uiIcon('undo', 12) : '') +
+                '<span>' + (act.undone ? 'تم التراجع' : 'تراجع') + '</span>' +
+              '</button>'
+            : '') +
+        '</div>'
+      ).join('') + '</div>';
+    }
+
+    const latSuffix = msg.latencyMs ? ' · ' + msg.latencyMs + 'ms' : '';
+    const badgeText = msg.provider === 'gemini-server'
+      ? (msg.model || 'gemini-3.5') + ' · حي' + latSuffix
+      : msg.provider === 'gemini-byok'
+      ? (msg.model || 'gemini') + ' · BYOK' + latSuffix
+      : msg.provider === 'n8n-webhook'
+      ? 'n8n CAG' + latSuffix
+      : msg.provider === 'command'
+      ? 'cag-router · فوري'
+      : 'smart-cag-local';
+
+    const metaHtml =
+      '<div class="ai-msg-meta">' +
+        '<span class="ai-msg-badge">' + (window.uiIcon ? window.uiIcon('cpu', 11) : '') + ' ' + escapeHtml(badgeText) + '</span>' +
+        '<span class="ai-msg-tools">' +
+          '<button type="button" class="ai-mini-tool" data-copy-msg="' + msg.id + '" title="نسخ الرد">' +
+            (window.uiIcon ? window.uiIcon('copy', 12) : '') + '<span>نسخ</span>' +
+          '</button>' +
+          '<button type="button" class="ai-mini-tool" data-speak-msg="' + msg.id + '" title="قراءة صوتية">' +
+            (window.uiIcon ? window.uiIcon('volume', 12) : '') + '<span>استماع</span>' +
+          '</button>' +
+        '</span>' +
+      '</div>';
+
+    return '<div class="ai-md-body">' + bodyHtml + '</div>' + actionsHtml + metaHtml;
+  }
+
+  function renderAllChatStreams() {
+    const streams = [
+      document.getElementById('cag-chat-stream'),
+      document.getElementById('ai-drawer-stream')
+    ].filter(Boolean);
+
+    for (const stream of streams) {
+      stream.innerHTML = '';
+      for (const msg of aiMessages) {
+        const div = document.createElement('div');
+        div.className = 'chat-bubble ' + msg.role;
+        div.setAttribute('data-msg-id', msg.id);
+        div.innerHTML = buildBubbleHtml(msg);
+        stream.appendChild(div);
+      }
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    const lastBot = [...aiMessages].reverse().find(m => m.role === 'bot');
+    renderFollowUpChips(lastBot ? lastBot.followUps : []);
+  }
+
+  function loadStoreChatHistory() {
     const s = getStore();
-    const k = s.kpis;
-    const q = query.trim().toLowerCase();
+    const saved = window.MegaStoreAI ? window.MegaStoreAI.loadHistory(s.id) : [];
+    aiMessages = saved.length > 0 ? saved : [aiWelcomeMessage(s)];
+    renderAllChatStreams();
+    updateAiStatusIndicators();
+    renderSmartAlerts();
+  }
 
-    if (q === '/stores') {
-      return Object.values(state.stores)
-        .map((st, i) => `${i + 1}. **${st.name}** [${st.id}] ${st.id === state.activeStoreId ? '[نشط حالياً]' : ''}\n   └ آخر مزامنة: ${st.lastSync}`)
-        .join('\n');
+  function initChatWelcome() {
+    loadStoreChatHistory();
+    if (window.MegaStoreAI) {
+      window.MegaStoreAI.checkServerStatus().then(st => {
+        aiServerStatus = st || { serverConfigured: false, provider: 'local' };
+        let hasSavedCfg = false;
+        try { hasSavedCfg = Boolean(localStorage.getItem('megastore_ai_config_v1')); } catch (_) {}
+        if (st && st.model && !hasSavedCfg) {
+          aiConfig.model = st.model;
+        }
+        if (aiMessages.length === 1 && String(aiMessages[0].id || '').startsWith('welcome-')) {
+          aiMessages[0] = aiWelcomeMessage(getStore());
+          renderAllChatStreams();
+        }
+        updateAiStatusIndicators();
+      });
     }
-    if (q === '/status') {
-      return `حالة **${s.name}** [${s.id}]:\n• النموذج: **${state.n8nConfig.cagModel}**\n• وضع الكاش: **${state.n8nConfig.cagMode}**\n• السجلات المحمّلة: **${s.backups.activeFile ? fmtNum(s.backups.activeFile.records) : 0}** سجل\n• النسخ المضغوطة المحفوظة: **${(s.backups.archives || []).length} / 3** (.zip)`;
+  }
+
+  function setAiBusy(busy) {
+    aiIsBusy = busy;
+    ['btn-ai-stop-inline', 'btn-ai-stop-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = busy ? 'inline-flex' : 'none';
+    });
+    ['btn-ai-send-inline', 'btn-ai-send-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = busy;
+    });
+  }
+
+  function appendThinkingIndicator() {
+    const storeName = getStore().name;
+    const streams = [
+      document.getElementById('cag-chat-stream'),
+      document.getElementById('ai-drawer-stream')
+    ].filter(Boolean);
+    for (const st of streams) {
+      const div = document.createElement('div');
+      div.className = 'chat-bubble bot ai-thinking-bubble';
+      div.setAttribute('data-thinking', '1');
+      div.innerHTML =
+        '<span class="ai-thinking-dots"><span></span><span></span><span></span></span>' +
+        '<span>جاري تحليل سياق ' + escapeHtml(storeName) + '...</span>';
+      st.appendChild(div);
+      st.scrollTop = st.scrollHeight;
     }
-    if (q === '/resetcache') {
-      s.cagHits = 0;
+  }
+
+  function removeThinkingIndicator() {
+    document.querySelectorAll('[data-thinking]').forEach(el => el.remove());
+  }
+
+  function executeAiActions(actions) {
+    if (!Array.isArray(actions) || actions.length === 0) return [];
+    const results = [];
+    let needsRender = false;
+    let needsPersist = false;
+    const norm = window.MegaStoreAI ? window.MegaStoreAI.normAr : s => String(s || '').toLowerCase();
+
+    for (const act of actions.slice(0, 5)) {
+      const s = getStore();
+      const actId = 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+      if (act.type === 'add_expense') {
+        const amount = Math.abs(Number(act.amount || 0));
+        const title = String(act.title || act.description || act.name || act.category || 'مصروف تشغيلي').trim();
+        if (amount > 0) {
+          aiUndoSnapshots[actId] = JSON.stringify(state);
+          s.expenses = s.expenses || [];
+          s.expenses.unshift({
+            id: 'exp-' + Date.now(),
+            title,
+            category: String(act.category || 'تشغيل شهري'),
+            amount,
+            date: new Date().toISOString().slice(0, 10)
+          });
+          s.kpis.recordedExpenses = Number(s.kpis.recordedExpenses || 0) + amount;
+          s.kpis.safeOutflows = Number(s.kpis.safeOutflows || 0) + amount;
+          needsRender = true;
+          needsPersist = true;
+          results.push({ id: actId, summary: 'قيد مصروف: ' + title + ' (' + fmtNum(amount) + ' ج.م)', canUndo: true, undone: false });
+          showToast('تم تسجيل مصروف: ' + title + ' (' + fmtNum(amount) + ' ج.م)', 'receipt');
+        }
+      } else if (act.type === 'record_payment') {
+        const amount = Math.abs(Number(act.amount || 0));
+        const target = norm(act.accountName || act.account || act.name || '');
+        const acc = (s.accounts || []).find(a =>
+          norm(a.name) === target ||
+          norm(a.name).includes(target) ||
+          target.includes(norm(a.name).split(' ')[0])
+        );
+        if (acc && amount > 0) {
+          aiUndoSnapshots[actId] = JSON.stringify(state);
+          const dir = act.direction === 'charge' ? 'charge' : 'pay';
+          if (dir === 'pay') {
+            acc.balance = Number(acc.balance || 0) - amount;
+            acc.paid = Number(acc.paid || 0) + amount;
+            if (acc.type === 'customer') s.kpis.safeInflows = Number(s.kpis.safeInflows || 0) + amount;
+            else s.kpis.safeOutflows = Number(s.kpis.safeOutflows || 0) + amount;
+          } else {
+            acc.balance = Number(acc.balance || 0) + amount;
+          }
+          needsRender = true;
+          needsPersist = true;
+          const verb = dir === 'charge' ? 'إضافة مديونية' : (acc.type === 'customer' ? 'تحصيل' : 'سداد');
+          results.push({ id: actId, summary: verb + ' ' + fmtNum(amount) + ' ج.م — ' + acc.name + ' (المتبقي ' + fmtNum(acc.balance) + ' ج)', canUndo: true, undone: false });
+          showToast('تم ' + verb + ' ' + fmtNum(amount) + ' ج.م لحساب ' + acc.name, 'card');
+        }
+      } else if (act.type === 'update_product') {
+        const target = norm(act.productName || act.product || act.name || '');
+        const prd = (s.products || []).find(p =>
+          norm(p.name) === target ||
+          norm(p.name).includes(target) ||
+          target.includes(norm(p.name).split(' ').slice(0, 2).join(' '))
+        );
+        if (prd) {
+          aiUndoSnapshots[actId] = JSON.stringify(state);
+          const oldRetail = prd.stock * prd.price;
+          const oldCost = prd.stock * prd.cost;
+          const changes = [];
+          if (act.price !== undefined && Number.isFinite(Number(act.price))) {
+            prd.price = Math.max(0, Number(act.price));
+            changes.push('السعر ' + fmtNum(prd.price) + ' ج');
+          }
+          if (act.stock !== undefined && Number.isFinite(Number(act.stock))) {
+            const diffUnits = Math.round(Number(act.stock)) - prd.stock;
+            prd.stock = Math.max(0, Math.round(Number(act.stock)));
+            s.kpis.inventoryUnits = Math.max(0, Number(s.kpis.inventoryUnits || 0) + diffUnits);
+            changes.push('الرصيد ' + fmtNum(prd.stock));
+          }
+          if (act.cost !== undefined && Number.isFinite(Number(act.cost))) {
+            prd.cost = Math.max(0, Number(act.cost));
+            changes.push('التكلفة ' + fmtNum(prd.cost) + ' ج');
+          }
+          if (changes.length) {
+            s.kpis.inventoryRetailValue = Math.max(0, Number(s.kpis.inventoryRetailValue || 0) + (prd.stock * prd.price - oldRetail));
+            s.kpis.inventoryCostValue = Math.max(0, Number(s.kpis.inventoryCostValue || 0) + (prd.stock * prd.cost - oldCost));
+            needsRender = true;
+            needsPersist = true;
+            results.push({ id: actId, summary: 'تحديث ' + prd.name + ': ' + changes.join(' · '), canUndo: true, undone: false });
+            showToast('تم تحديث صنف ' + prd.name, 'box');
+          }
+        }
+      } else if (act.type === 'add_product') {
+        const name = String(act.name || '').trim();
+        const price = Math.max(0, Number(act.price || 0));
+        const cost = Math.max(0, Number(act.cost || 0));
+        const stock = Math.max(0, Math.round(Number(act.stock || 0)));
+        if (name && price > 0) {
+          aiUndoSnapshots[actId] = JSON.stringify(state);
+          s.products = s.products || [];
+          s.products.unshift({
+            id: 'prd-' + Date.now(),
+            name,
+            group: String(act.group || 'عام'),
+            sold: 0,
+            stock,
+            cost,
+            price,
+            badge: 'مُضاف بالمساعد AI'
+          });
+          s.kpis.inventorySkus = Number(s.kpis.inventorySkus || 0) + 1;
+          s.kpis.activeSkus = Number(s.kpis.activeSkus || 0) + (stock > 0 ? 1 : 0);
+          s.kpis.inventoryUnits = Number(s.kpis.inventoryUnits || 0) + stock;
+          s.kpis.inventoryRetailValue = Number(s.kpis.inventoryRetailValue || 0) + stock * price;
+          s.kpis.inventoryCostValue = Number(s.kpis.inventoryCostValue || 0) + stock * cost;
+          needsRender = true;
+          needsPersist = true;
+          results.push({ id: actId, summary: 'إضافة صنف: ' + name + ' (' + fmtNum(stock) + ' × ' + fmtNum(price) + ' ج)', canUndo: true, undone: false });
+          showToast('تمت إضافة الصنف: ' + name, 'plus');
+        }
+      } else if (act.type === 'bulk_price_change') {
+        const pct = Math.max(-50, Math.min(100, Number(act.pct || 0)));
+        if (pct !== 0) {
+          aiUndoSnapshots[actId] = JSON.stringify(state);
+          const factor = 1 + pct / 100;
+          (s.products || []).forEach(p => { p.price = Math.max(1, Math.round(p.price * factor)); });
+          s.kpis.inventoryRetailValue = Math.round(Number(s.kpis.inventoryRetailValue || 0) * factor);
+          needsRender = true;
+          needsPersist = true;
+          const sign = pct > 0 ? '+' : '';
+          results.push({ id: actId, summary: 'تعديل جميع الأسعار بنسبة ' + sign + pct + '%', canUndo: true, undone: false });
+          showToast('تم تعديل الأسعار بنسبة ' + sign + pct + '%', 'sliders');
+        }
+      } else if (act.type === 'simulate_margin') {
+        const pct = Math.max(-25, Math.min(40, Math.round(Number(act.pct || 0))));
+        const slider = document.getElementById('margin-sim-slider');
+        if (slider) {
+          slider.value = String(pct);
+          updateMarginSimulator();
+          results.push({ id: actId, summary: 'تحديث محاكي الهامش إلى ' + (pct > 0 ? '+' : '') + pct + '%', canUndo: false, undone: false });
+        }
+      } else if (act.type === 'filter_inventory') {
+        productSearchQuery = String(act.query || '');
+        activeCategoryFilter = act.category ? String(act.category) : null;
+        const inp = document.getElementById('product-search');
+        if (inp) inp.value = productSearchQuery;
+        renderInventory();
+        document.getElementById('sec-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        results.push({ id: actId, summary: 'فلترة المخزون: ' + (activeCategoryFilter || productSearchQuery || 'الكل'), canUndo: false, undone: false });
+      } else if (act.type === 'filter_ledger') {
+        const valid = ['all', 'supplier', 'customer', 'employee'];
+        const tab = valid.includes(act.tab) ? act.tab : 'all';
+        ledgerTab = tab;
+        document.querySelectorAll('[data-ledger-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-ledger-tab') === tab));
+        renderLedger();
+        results.push({ id: actId, summary: 'فلترة الدفتر: ' + tab, canUndo: false, undone: false });
+      } else if (act.type === 'switch_store') {
+        const sid = String(act.storeId || '');
+        if (state.stores && state.stores[sid] && sid !== state.activeStoreId) {
+          state.activeStoreId = sid;
+          activeCategoryFilter = null;
+          hoveredMonthIdx = 0;
+          persistState();
+          renderAll(true);
+          results.push({ id: actId, summary: 'التبديل إلى المخزن: ' + state.stores[sid].name, canUndo: false, undone: false });
+          showToast('تم عزل السياق على: ' + state.stores[sid].name, 'shield');
+        }
+      } else if (act.type === 'switch_theme') {
+        const th = act.theme === 'apple-dark' ? 'apple-dark' : 'instinct';
+        applyTheme(th);
+        needsPersist = true;
+        results.push({ id: actId, summary: 'تفعيل مظهر ' + (th === 'apple-dark' ? 'Apple Dark' : 'Instinct الدافئ'), canUndo: false, undone: false });
+      } else if (act.type === 'navigate') {
+        const sec = document.getElementById(String(act.section || ''));
+        if (sec) {
+          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          results.push({ id: actId, summary: 'الانتقال إلى ' + String(act.section).replace('sec-', ''), canUndo: false, undone: false });
+        }
+      } else if (act.type === 'run_backup_rotation') {
+        triggerBackupRotation();
+        results.push({ id: actId, summary: 'تشغيل مزامنة وتدوير خزنة النسخ (1+3)', canUndo: false, undone: false });
+      } else if (act.type === 'reset_cache') {
+        s.cagHits = 0;
+        needsRender = true;
+        needsPersist = true;
+        results.push({ id: actId, summary: 'إعادة تهيئة كاش CAG (' + s.id + ')', canUndo: false, undone: false });
+      } else if (act.type === 'pin_metric') {
+        state.pinnedItems = state.pinnedItems || [];
+        state.pinnedItems.unshift({
+          id: 'pin-' + Date.now(),
+          label: String(act.label || s.name),
+          value: String(act.value || ''),
+          source: 'المساعد AI'
+        });
+        state.pinnedItems = state.pinnedItems.slice(0, 6);
+        needsRender = true;
+        needsPersist = true;
+        results.push({ id: actId, summary: 'تثبيت مؤشر: ' + act.label, canUndo: false, undone: false });
+      } else if (act.type === 'export_json') {
+        document.getElementById('btn-export-json')?.click();
+        results.push({ id: actId, summary: 'تصدير Latest_Backup_' + s.id + '.json', canUndo: false, undone: false });
+      }
+    }
+
+    if (needsPersist) persistState();
+    if (needsRender) renderAll(false);
+    return results;
+  }
+
+  function undoAiAction(actId) {
+    const snap = aiUndoSnapshots[actId];
+    if (!snap) return;
+    try {
+      state = JSON.parse(snap);
+      delete aiUndoSnapshots[actId];
+      for (const m of aiMessages) {
+        for (const a of (m.executedActions || [])) {
+          if (a.id === actId) a.undone = true;
+        }
+      }
       persistState();
-      renderN8nSection();
-      return `تم مسح وإعادة بناء كاش الـ CAG للمخزن **${s.name}** بنجاح.`;
-    }
-    if (!k.totalSales && s.products.length === 0) {
-      return `المخزن الحالي **${s.name}** معزول تماماً وبانتظار أول مزامنة بيانات. بدّل إلى **القاضى 5G** أو اضغط زر **"تشغيل سحب نسخة جديدة وتدوير (1+3)"**.`;
-    }
-    if (q.includes('ايمن') || q.includes('مورد') || q.includes('سداد') || q.includes('مديون')) {
-      const sup = s.accounts.filter(a => a.type === 'supplier');
-      const total = sup.reduce((sum, a) => sum + a.balance, 0);
-      return `تحليل مديونية الموردين في **${s.name}** (الإجمالي: **${fmtNum(total)} ج.م**):\n` +
-        `1. **ايمن القاضي:** ${fmtNum(s.accounts[0]?.balance || 0)} ج.م (أولوية قصوى — يُقترح جدولة 4 دفعات شهرية بقيمة ~15,000 ج من فائض ربح المبيعات الشهري البالغ متوسطه ~19,400 ج).\n` +
-        `2. **محمد الجيلاني:** ${fmtNum(s.accounts[1]?.balance || 0)} ج.م.\n` +
-        `3. **او بي:** ${fmtNum(s.accounts[2]?.balance || 0)} ج.م (دوران نقدي سريع).`;
-    }
-    if (q.includes('شهر') || q.includes('ذرو') || q.includes('صيف') || q.includes('هامش') || q.includes('ربح')) {
-      return `تحليل الربحية الشهرية لـ **${s.name}**:\n` +
-        `• **إجمالي المبيعات:** ${fmtNum(k.totalSales)} ج.م | **إجمالي الربح:** ${fmtNum(k.estimatedProfit, 2)} ج.م (**${k.profitMarginPct}%**).\n` +
-        `• **أعلى 3 شهور ربحاً:** يناير 2026 (**28,434 ج** عبر 243 فاتورة)، يوليو 2026 (**26,356 ج**)، وأبريل 2026 (**25,248 ج**).\n` +
-        `• **سبب قفزة الهامش في الصيف (مايو–أغسطس إلى +52%):** الاعتماد على تصريف المخزون عالي الهامش (اسكرينات وجرابات بتكلفة مسبقة مدفوعة) مع تقليل فواتير الشراء الجديدة.`;
-    }
-    if (q.includes('مخزون') || q.includes('صنف') || q.includes('اسكرين') || q.includes('طلب')) {
-      return `توصيات المخزون في **${s.name}** (${fmtNum(k.inventoryUnits)} قطعة بقيمة بيعية **${fmtNum(k.inventoryRetailValue)} ج.م**):\n` +
-        `• **الأصناف الأعلى دوراناً وربحية:** اسكرينه فاميه (316 مباعة)، اسكرينه HD (303 مباعة)، اسكرينه غزاله (162 مباعة)، وجراب أشكال أندرويد (141 مباعة).\n` +
-        `• **تنبيه إعادة طلب:** راجع الأصناف ذات الرصيد الصفري (**${k.zeroSkus} صنفاً** من أصل ${k.inventorySkus}) وبطاريات نوكيا وشواحن 25W السريعة قبل ذروة الموسم.`;
+      renderAll(false);
+      if (window.MegaStoreAI) window.MegaStoreAI.saveHistory(getStore().id, aiMessages);
+      renderAllChatStreams();
+      showToast('تم التراجع عن الإجراء واستعادة البيانات السابقة', 'undo');
+    } catch (_) {}
+  }
+
+  function streamBotMessage(fullMsg) {
+    return new Promise(resolve => {
+      const targetText = fullMsg.text || '';
+      if (!aiConfig.streaming || targetText.length < 24) {
+        aiMessages.push(fullMsg);
+        if (window.MegaStoreAI) window.MegaStoreAI.saveHistory(getStore().id, aiMessages);
+        renderAllChatStreams();
+        resolve();
+        return;
+      }
+
+      const tempMsg = { ...fullMsg, text: '', executedActions: [] };
+      aiMessages.push(tempMsg);
+
+      const streams = [
+        document.getElementById('cag-chat-stream'),
+        document.getElementById('ai-drawer-stream')
+      ].filter(Boolean);
+      const nodes = streams.map(st => {
+        const div = document.createElement('div');
+        div.className = 'chat-bubble bot';
+        div.setAttribute('data-msg-id', fullMsg.id);
+        st.appendChild(div);
+        return { st, div };
+      });
+
+      let pos = 0;
+      const step = Math.max(10, Math.ceil(targetText.length / 36));
+      let stopped = false;
+
+      function finalize() {
+        aiStreamCancel = null;
+        tempMsg.text = targetText;
+        tempMsg.executedActions = fullMsg.executedActions;
+        if (window.MegaStoreAI) window.MegaStoreAI.saveHistory(getStore().id, aiMessages);
+        for (const { st, div } of nodes) {
+          div.innerHTML = buildBubbleHtml(tempMsg);
+          st.scrollTop = st.scrollHeight;
+        }
+        renderFollowUpChips(fullMsg.followUps || []);
+        resolve();
+      }
+
+      aiStreamCancel = () => {
+        stopped = true;
+        finalize();
+      };
+
+      function tick() {
+        if (stopped) return;
+        pos = Math.min(targetText.length, pos + step);
+        const partial = targetText.slice(0, pos);
+        const partialHtml = (window.MegaStoreAI ? window.MegaStoreAI.renderRichMarkdown(partial) : escapeHtml(partial)) +
+          (pos < targetText.length ? '<span class="ai-stream-cursor"></span>' : '');
+        for (const { st, div } of nodes) {
+          div.innerHTML = '<div class="ai-md-body">' + partialHtml + '</div>';
+          st.scrollTop = st.scrollHeight;
+        }
+        if (pos >= targetText.length) {
+          finalize();
+        } else {
+          setTimeout(tick, 16);
+        }
+      }
+      tick();
+    });
+  }
+
+  async function sendAiQuery(rawText, extraOpts = {}) {
+    const query = String(rawText || '').trim();
+    if (!query || aiIsBusy) return;
+
+    const currentStore = getStore();
+    const ctxToUse = extraOpts.selectedContext || aiPendingContext || '';
+    const userMsg = {
+      id: 'u-' + Date.now(),
+      role: 'user',
+      text: query
+    };
+    aiMessages.push(userMsg);
+    if (window.MegaStoreAI) window.MegaStoreAI.saveHistory(currentStore.id, aiMessages);
+    renderAllChatStreams();
+    renderFollowUpChips([]);
+
+    if (aiPendingContext) {
+      aiPendingContext = '';
+      updateAiContextChips();
     }
 
-    s.cagHits += 1;
-    renderN8nSection();
-    return `تحليل سياق **${s.name}** حول طلبك ("${query.slice(0, 70)}"):\n` +
-      `• المبيعات المعتمدة: **${fmtNum(k.totalSales)} ج.م** بصافي ربح **${fmtNum(k.estimatedProfit, 2)} ج.م** (${k.profitMarginPct}%).\n` +
-      `• قيمة المخزون الحالي بسعر البيع: **${fmtNum(k.inventoryRetailValue)} ج.م** مقابل تكلفة **${fmtNum(k.inventoryCostValue)} ج.م**.\n` +
-      `• السياق معزول 100% لـ \`${s.id}\` عبر مسار \`Yozhi16RouterCAG02\`.`;
+    setAiBusy(true);
+    appendThinkingIndicator();
+
+    try {
+      const historyForApi = aiMessages
+        .slice(0, -1)
+        .filter(m => !String(m.id || '').startsWith('welcome-'))
+        .slice(-14);
+
+      const res = await window.MegaStoreAI.ask({
+        query,
+        state,
+        store: currentStore,
+        history: historyForApi,
+        config: aiConfig,
+        selectedContext: ctxToUse
+      });
+
+      removeThinkingIndicator();
+
+      currentStore.cagHits = Number(currentStore.cagHits || 0) + 1;
+      renderN8nSection();
+
+      const originStoreId = currentStore.id;
+      const executed = executeAiActions(res.actions || []);
+      const switchedStore = state.activeStoreId !== originStoreId;
+      const botMsg = {
+        id: 'b-' + Date.now(),
+        role: 'bot',
+        text: res.cleanText || 'تمت معالجة الطلب.',
+        provider: res.provider || 'local',
+        model: res.model || 'smart-cag-local',
+        latencyMs: res.latencyMs || 0,
+        followUps: Array.isArray(res.followUps) && res.followUps.length
+          ? res.followUps
+          : ['اديني تقرير تنفيذي', 'قارن يناير ويوليو', 'أوامر التحكم (/help)'],
+        executedActions: executed
+      };
+
+      if (switchedStore) {
+        aiMessages.push(botMsg);
+        if (window.MegaStoreAI) window.MegaStoreAI.saveHistory(originStoreId, aiMessages);
+        loadStoreChatHistory();
+      } else {
+        await streamBotMessage(botMsg);
+      }
+      persistState();
+    } catch (_) {
+      removeThinkingIndicator();
+      aiMessages.push({
+        id: 'b-' + Date.now(),
+        role: 'bot',
+        text: 'حدث تعثر مؤقت أثناء الاتصال؛ يمكنك إعادة المحاولة أو كتابة `/help` لعرض الأوامر الفورية.',
+        provider: 'local',
+        model: 'fallback',
+        followUps: ['/status', 'اديني تقرير تنفيذي']
+      });
+      renderAllChatStreams();
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function toggleCopilotDrawer(forceOpen) {
+    const drawer = document.getElementById('ai-copilot-drawer');
+    const fab = document.getElementById('ai-copilot-fab');
+    if (!drawer) return;
+    const willOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
+    drawer.classList.toggle('open', willOpen);
+    drawer.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+    if (fab) fab.classList.toggle('is-hidden', willOpen);
+    if (willOpen) {
+      updateAiStatusIndicators();
+      const st = document.getElementById('ai-drawer-stream');
+      if (st) st.scrollTop = st.scrollHeight;
+      setTimeout(() => document.getElementById('ai-drawer-input')?.focus(), 180);
+    }
+  }
+
+  function startVoiceInput(targetInputId, btnEl) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showToast('المتصفح الحالي لا يدعم الإدخال الصوتي المباشر — اكتب سؤالك هنا', 'mic');
+      return;
+    }
+    if (aiSpeechRec) {
+      try { aiSpeechRec.stop(); } catch (_) {}
+      aiSpeechRec = null;
+      document.querySelectorAll('.ai-mic-btn.recording').forEach(b => b.classList.remove('recording'));
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'ar-EG';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    aiSpeechRec = rec;
+    btnEl.classList.add('recording');
+    showToast('تحدث الآن بالعربية... أستمع إليك', 'mic');
+
+    let finalText = '';
+    rec.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += t;
+        else interim += t;
+      }
+      const inp = document.getElementById(targetInputId);
+      if (inp) inp.value = (finalText + interim).trim();
+    };
+    rec.onerror = () => {
+      btnEl.classList.remove('recording');
+      aiSpeechRec = null;
+    };
+    rec.onend = () => {
+      btnEl.classList.remove('recording');
+      aiSpeechRec = null;
+      const inp = document.getElementById(targetInputId);
+      const v = (inp ? inp.value : '').trim();
+      if (finalText.trim() && v) {
+        inp.value = '';
+        sendAiQuery(v);
+      }
+    };
+    try { rec.start(); } catch (_) {
+      btnEl.classList.remove('recording');
+      aiSpeechRec = null;
+    }
+  }
+
+  function speakMessage(text) {
+    if (!('speechSynthesis' in window)) {
+      showToast('ميزة النطق الصوتي غير متاحة في هذا المتصفح', 'volume');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const clean = String(text || '')
+      .replace(/[#*\x60|>_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 700);
+    if (!clean) return;
+    const utt = new SpeechSynthesisUtterance(clean);
+    utt.lang = 'ar-EG';
+    utt.rate = 1.05;
+    window.speechSynthesis.speak(utt);
+    showToast('جاري قراءة الرد صوتياً...', 'volume');
+  }
+
+  function openAiSettingsModal() {
+    const serverBadge = aiServerStatus.serverConfigured
+      ? '<span class="pill-badge" style="background:var(--accent-primary-soft); color:var(--accent-primary);">متصل تلقائياً عبر السيرفر (' + escapeHtml(aiServerStatus.model) + ')</span>'
+      : '<span class="pill-badge" style="background:var(--accent-ochre-soft); color:var(--accent-ochre);">نسخة ثابتة — المحرك التحليلي المحلي نشط</span>';
+
+    openModal(
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+        '<h3 style="font-size:1.08rem; font-weight:700; display:inline-flex; align-items:center; gap:8px;">' + window.uiIcon('cpu', 18) + '<span>إعدادات الذكاء الاصطناعي والربط</span></h3>' +
+        '<button class="ai-icon-btn" data-close-modal>' + window.uiIcon('close', 15) + '</button>' +
+      '</div>' +
+      '<p class="section-desc" style="margin-bottom:12px;">الحالة الحالية: ' + serverBadge + '</p>' +
+      '<div style="display:flex; flex-direction:column; gap:11px;">' +
+        '<label style="font-size:0.78rem; font-weight:600; display:flex; flex-direction:column; gap:5px;">' +
+          '<span>وضع التشغيل المفضّل</span>' +
+          '<select id="cfg-byok-mode" class="form-input">' +
+            '<option value="auto"' + (aiConfig.byokMode === 'auto' ? ' selected' : '') + '>تلقائي (سيرفر Gemini الحي ← مفتاحك المحلي ← المحرك الذكي)</option>' +
+            '<option value="gemini-client"' + (aiConfig.byokMode === 'gemini-client' ? ' selected' : '') + '>مفتاح Gemini API شخصي من متصفحك (لرابط GitHub Pages)</option>' +
+            '<option value="webhook"' + (aiConfig.byokMode === 'webhook' ? ' selected' : '') + '>رابط n8n Chat Webhook مخصص</option>' +
+            '<option value="local-only"' + (aiConfig.byokMode === 'local-only' ? ' selected' : '') + '>المحرك التحليلي المحلي فقط (أوفلاين فوري)</option>' +
+          '</select>' +
+        '</label>' +
+        '<label style="font-size:0.78rem; font-weight:600; display:flex; flex-direction:column; gap:5px;">' +
+          '<span>النموذج الافتراضي</span>' +
+          '<select id="cfg-ai-model" class="form-input">' +
+            '<option value="gemini-3.5-flash-lite"' + (aiConfig.model === 'gemini-3.5-flash-lite' ? ' selected' : '') + '>gemini-3.5-flash-lite (سريع جداً · ~0.5 ثانية)</option>' +
+            '<option value="gemini-3.5-flash"' + (aiConfig.model === 'gemini-3.5-flash' ? ' selected' : '') + '>gemini-3.5-flash (تفكير وتحليل مالي أعمق)</option>' +
+          '</select>' +
+        '</label>' +
+        '<label style="font-size:0.78rem; font-weight:600; display:flex; flex-direction:column; gap:5px;">' +
+          '<span>أسلوب حديث المساعد</span>' +
+          '<select id="cfg-ai-tone" class="form-input">' +
+            '<option value="egyptian"' + (aiConfig.tone === 'egyptian' ? ' selected' : '') + '>مصري ذكي وودود (شريك إداري)</option>' +
+            '<option value="cfo"' + (aiConfig.tone === 'cfo' ? ' selected' : '') + '>مستشار مالي تنفيذي (CFO فصحى)</option>' +
+            '<option value="concise"' + (aiConfig.tone === 'concise' ? ' selected' : '') + '>مختصر تنفيذي (نقاط مباشرة)</option>' +
+          '</select>' +
+        '</label>' +
+        '<label style="font-size:0.78rem; font-weight:600; display:flex; flex-direction:column; gap:5px;">' +
+          '<span>مفتاح Gemini API اختياري (يُحفظ في متصفحك فقط ولا يُرفع لأي مكان)</span>' +
+          '<input type="password" id="cfg-client-key" class="form-input mono" autocomplete="off" placeholder="AIza... (اختياري للنسخة العامة فقط)" value="' + escapeHtml(aiConfig.clientGeminiKey || '') + '" />' +
+        '</label>' +
+        '<label style="font-size:0.78rem; font-weight:600; display:flex; flex-direction:column; gap:5px;">' +
+          '<span>رابط n8n Chat Webhook اختياري</span>' +
+          '<input type="url" id="cfg-webhook-url" class="form-input mono" placeholder="https://n8n.../webhook/ai-chat" value="' + escapeHtml(aiConfig.clientWebhookUrl || '') + '" />' +
+        '</label>' +
+        '<label style="display:flex; align-items:center; gap:8px; font-size:0.78rem; cursor:pointer;">' +
+          '<input type="checkbox" id="cfg-streaming"' + (aiConfig.streaming ? ' checked' : '') + ' />' +
+          '<span>تفعيل تأثير الكتابة التدريجية الحية (Streaming)</span>' +
+        '</label>' +
+        '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">' +
+          '<button type="button" class="action-btn" data-close-modal>إلغاء</button>' +
+          '<button type="button" class="action-btn solid" id="btn-save-ai-cfg">' + window.uiIcon('save', 14) + '<span>حفظ الإعدادات</span></button>' +
+        '</div>' +
+      '</div>'
+    );
+
+    document.getElementById('btn-save-ai-cfg')?.addEventListener('click', () => {
+      aiConfig.byokMode = document.getElementById('cfg-byok-mode').value;
+      aiConfig.model = document.getElementById('cfg-ai-model').value;
+      aiConfig.deepMode = aiConfig.model === 'gemini-3.5-flash';
+      aiConfig.tone = document.getElementById('cfg-ai-tone').value;
+      aiConfig.clientGeminiKey = document.getElementById('cfg-client-key').value.trim();
+      aiConfig.clientWebhookUrl = document.getElementById('cfg-webhook-url').value.trim();
+      aiConfig.streaming = Boolean(document.getElementById('cfg-streaming').checked);
+      if (window.MegaStoreAI) window.MegaStoreAI.saveConfig(aiConfig);
+      updateAiStatusIndicators();
+      closeModal();
+      showToast('تم حفظ إعدادات المساعد الذكي بنجاح', 'check');
+    });
+  }
+
+  function clearCurrentStoreChat() {
+    const s = getStore();
+    if (window.MegaStoreAI) window.MegaStoreAI.clearHistory(s.id);
+    aiMessages = [aiWelcomeMessage(s)];
+    renderAllChatStreams();
+    showToast('تم بدء محادثة جديدة معزولة لـ ' + s.name, 'trash');
   }
 
   // =========================================================================
@@ -932,11 +1680,10 @@
       const snippet = currentSelectedText;
 
       if (act === 'ask-cag') {
-        document.getElementById('sec-assistant').scrollIntoView({ behavior: 'smooth' });
-        const q = `حلّل هذا النص المحدد: "${snippet.slice(0, 140)}"`;
-        appendChatBubble('user', q);
-        setTimeout(() => appendChatBubble('bot', generateSmartCagReply(snippet)), 220);
-        showToast('تم إرسال النص المحدد لتحليل CAG', 'sparkles');
+        toggleCopilotDrawer(true);
+        const q = 'حلّل لي هذا النص المحدد من بيانات ' + getStore().name + ' واعطني توصية عملية: "' + snippet.slice(0, 180) + '"';
+        sendAiQuery(q, { selectedContext: snippet });
+        showToast('جاري تحليل النص المحدد بالمساعد الذكي', 'sparkles');
       } else if (act === 'filter') {
         const firstWord = snippet.split(/\s+/)[0].replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, '');
         productSearchQuery = firstWord;
@@ -1316,8 +2063,12 @@
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openCommandPalette();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        toggleCopilotDrawer();
       } else if (e.key === 'Escape') {
         closeModal();
+        toggleCopilotDrawer(false);
       }
     });
 
@@ -1365,6 +2116,7 @@
         hoveredMonthIdx = 0;
         persistState();
         renderAll(true);
+        loadStoreChatHistory();
         showToast(`تم عزل السياق على: ${getStore().name}`, 'shield');
         return;
       }
@@ -1529,23 +2281,95 @@
       renderPinnedDock();
     });
 
-    // Chat form & quick prompts
-    document.getElementById('cag-chat-form').addEventListener('submit', e => {
+    // Live AI Copilot Forms, Floating Drawer, Voice, Mode & Delegated Actions
+    document.getElementById('cag-chat-form')?.addEventListener('submit', e => {
       e.preventDefault();
       const inp = document.getElementById('cag-chat-input');
       const val = inp.value.trim();
       if (!val) return;
       inp.value = '';
-      appendChatBubble('user', val);
-      setTimeout(() => appendChatBubble('bot', generateSmartCagReply(val)), 200);
+      sendAiQuery(val);
     });
 
-    document.getElementById('quick-cag-prompts').addEventListener('click', e => {
-      const btn = e.target.closest('[data-cag-q]');
-      if (!btn) return;
-      const q = btn.getAttribute('data-cag-q');
-      appendChatBubble('user', q);
-      setTimeout(() => appendChatBubble('bot', generateSmartCagReply(q)), 200);
+    document.getElementById('ai-drawer-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('ai-drawer-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      sendAiQuery(val);
+    });
+
+    document.getElementById('ai-copilot-fab')?.addEventListener('click', () => toggleCopilotDrawer(true));
+    document.getElementById('btn-ai-popout')?.addEventListener('click', () => toggleCopilotDrawer(true));
+    document.getElementById('btn-drawer-close')?.addEventListener('click', () => toggleCopilotDrawer(false));
+
+    document.getElementById('btn-ai-settings')?.addEventListener('click', openAiSettingsModal);
+    document.getElementById('btn-drawer-settings')?.addEventListener('click', openAiSettingsModal);
+
+    document.getElementById('btn-ai-clear')?.addEventListener('click', clearCurrentStoreChat);
+    document.getElementById('btn-drawer-clear')?.addEventListener('click', clearCurrentStoreChat);
+
+    document.getElementById('btn-ai-stop-inline')?.addEventListener('click', () => aiStreamCancel && aiStreamCancel());
+    document.getElementById('btn-ai-stop-drawer')?.addEventListener('click', () => aiStreamCancel && aiStreamCancel());
+
+    document.getElementById('btn-ai-mic-inline')?.addEventListener('click', e => startVoiceInput('cag-chat-input', e.currentTarget));
+    document.getElementById('btn-ai-mic-drawer')?.addEventListener('click', e => startVoiceInput('ai-drawer-input', e.currentTarget));
+
+    document.getElementById('ai-tone-select')?.addEventListener('change', e => {
+      aiConfig.tone = e.target.value;
+      if (window.MegaStoreAI) window.MegaStoreAI.saveConfig(aiConfig);
+      showToast('تم تغيير أسلوب المساعد إلى: ' + e.target.options[e.target.selectedIndex].text, 'sparkles');
+    });
+
+    document.addEventListener('click', e => {
+      const modeBtn = e.target.closest('[data-ai-mode]');
+      if (modeBtn) {
+        const isDeep = modeBtn.getAttribute('data-ai-mode') === 'deep';
+        aiConfig.deepMode = isDeep;
+        aiConfig.model = isDeep ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite';
+        if (window.MegaStoreAI) window.MegaStoreAI.saveConfig(aiConfig);
+        updateAiStatusIndicators();
+        showToast(isDeep ? 'تم تفعيل وضع التحليل العميق (Gemini 3.5 Flash)' : 'تم تفعيل الوضع السريع (Flash-Lite)', isDeep ? 'cpu' : 'bolt');
+        return;
+      }
+
+      const promptBtn = e.target.closest('[data-cag-q]');
+      if (promptBtn) {
+        const q = promptBtn.getAttribute('data-cag-q');
+        if (q) sendAiQuery(q);
+        return;
+      }
+
+      const undoBtn = e.target.closest('[data-undo-act]');
+      if (undoBtn) {
+        undoAiAction(undoBtn.getAttribute('data-undo-act'));
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy-msg]');
+      if (copyBtn) {
+        const mid = copyBtn.getAttribute('data-copy-msg');
+        const msg = aiMessages.find(m => m.id === mid);
+        if (msg) {
+          copyTextSafe(msg.text);
+          showToast('تم نسخ رد المساعد الذكي', 'copy');
+        }
+        return;
+      }
+
+      const speakBtn = e.target.closest('[data-speak-msg]');
+      if (speakBtn) {
+        const mid = speakBtn.getAttribute('data-speak-msg');
+        const msg = aiMessages.find(m => m.id === mid);
+        if (msg) speakMessage(msg.text);
+        return;
+      }
+
+      if (e.target.closest('[data-clear-ai-ctx]')) {
+        aiPendingContext = '';
+        updateAiContextChips();
+      }
     });
 
     // Apple Scroll Progress, Island Compacting & Specular Card Spotlight
@@ -1592,6 +2416,8 @@
     renderInventory();
     renderLedger();
     renderPinnedDock();
+    renderSmartAlerts();
+    updateAiStatusIndicators();
     if (withCounterAnim) animateNumbers();
   }
 

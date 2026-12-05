@@ -42,7 +42,18 @@
     archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
     edit: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.5-1.1 2.5-2.5 0-.6-.2-1.2-.6-1.6-.4-.4-.6-1-.6-1.6A2.3 2.3 0 0 1 15.6 13H17a4 4 0 0 0 4-4c0-3.3-4-6-9-6z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15" cy="8.5" r="1"/>',
-    statusDot: '<circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.28"/><circle cx="12" cy="12" r="3"/>'
+    statusDot: '<circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.28"/><circle cx="12" cy="12" r="3"/>',
+    mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5M8.5 21.5h7"/>',
+    volume: '<path d="M11 5L6 9H2.5v6H6l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    trash: '<path d="M3.5 6h17"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M6 6l1 14a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 20l1-14"/><path d="M10 10.5v6M14 10.5v6"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H11"/>',
+    alert: '<path d="M12 3L2.5 19.5h19L12 3z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/>',
+    barChart: '<path d="M4 20h16"/><rect x="6" y="11" width="3" height="9" rx="0.8"/><rect x="10.5" y="6" width="3" height="14" rx="0.8"/><rect x="15" y="13" width="3" height="7" rx="0.8"/>',
+    message: '<path d="M20 11.5a7.8 7.8 0 0 1-8 7.5 8.3 8.3 0 0 1-3.5-.8L4 20l1.4-3.8A7.3 7.3 0 0 1 4 11.5a7.8 7.8 0 0 1 8-7.5 7.8 7.8 0 0 1 8 7.5z"/><path d="M8.5 11.5h7M8.5 8.5h4.5"/>',
+    cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.3 1c0 1.8-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.8" fill="currentColor"/>',
+    expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" fill-opacity="0.25"/>'
   };
 
   window.uiIcon = function uiIcon(name, size = 16, extraClass = '') {
