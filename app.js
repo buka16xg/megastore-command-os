@@ -115,12 +115,92 @@
     document.documentElement.setAttribute('data-theme', theme);
     const iconEl = document.getElementById('theme-icon');
     const labelEl = document.getElementById('theme-label');
+    const isV2 = !!document.getElementById('app-sidebar');
     if (theme === 'apple-dark') {
       if (iconEl && window.uiIcon) iconEl.innerHTML = window.uiIcon('sun', 15);
-      if (labelEl) labelEl.textContent = 'Instinct Warm';
+      if (labelEl) labelEl.textContent = isV2 ? 'فاتح' : 'Instinct Warm';
     } else {
       if (iconEl && window.uiIcon) iconEl.innerHTML = window.uiIcon('moon', 15);
-      if (labelEl) labelEl.textContent = 'Apple Dark';
+      if (labelEl) labelEl.textContent = isV2 ? 'داكن' : 'Apple Dark';
+    }
+  }
+
+  // =========================================================================
+  // v2 Organized App Shell: Focused Tab Mode vs All-Sections Mode + Sidebar
+  // =========================================================================
+  const VIEW_META = {
+    'sec-instinct': { title: 'نظرة عامة', sub: 'المؤشرات الرئيسية والملخص التفاعلي السريع' },
+    'sec-finance': { title: 'المبيعات والخزنة', sub: 'الأداء الشهري لـ 12 شهراً وحركة الخزنة والمصروفات' },
+    'sec-inventory': { title: 'المخزون والتسعير', sub: 'إدارة الأصناف والمجموعات ومحاكي تعديل الأسعار' },
+    'sec-ledger': { title: 'الموردون والرواتب', sub: 'دفتر الحسابات والمستحقات وتسجيل السدادات' },
+    'sec-assistant': { title: 'المساعد الذكي AI', sub: 'تحليل البيانات وتنفيذ الأوامر المباشرة مع التراجع' },
+    'sec-n8n': { title: 'النظام والنسخ الاحتياطي', sub: 'مسارات n8n وتوجيه CAG وخزنة التدوير التلقائي 1+3' }
+  };
+  let activeSectionId = 'sec-instinct';
+  let viewMode = 'tabs';
+
+  function closeMobileSidebar() {
+    document.getElementById('app-sidebar')?.classList.remove('open');
+    document.getElementById('sidebar-backdrop')?.classList.remove('open');
+  }
+
+  function openMobileSidebar() {
+    document.getElementById('app-sidebar')?.classList.add('open');
+    document.getElementById('sidebar-backdrop')?.classList.add('open');
+  }
+
+  function applyViewMode(mode, persist = true) {
+    if (!document.getElementById('app-sidebar')) return;
+    viewMode = mode === 'all' ? 'all' : 'tabs';
+    document.documentElement.setAttribute('data-view-mode', viewMode);
+    document.querySelectorAll('[data-view-mode]').forEach(btn => {
+      if (btn.tagName === 'BUTTON') {
+        btn.classList.toggle('active', btn.getAttribute('data-view-mode') === viewMode);
+      }
+    });
+    if (viewMode === 'all') {
+      document.querySelectorAll('.apple-reveal').forEach(el => el.classList.add('revealed'));
+      document.body.classList.remove('on-ai-tab');
+    } else {
+      navigateToSection(activeSectionId, { silentScroll: true });
+    }
+    if (persist) {
+      try { localStorage.setItem('megastore_view_mode_v2', viewMode); } catch (_) {}
+    }
+  }
+
+  function navigateToSection(secId, opts = {}) {
+    const target = document.getElementById(secId);
+    if (!target) return;
+    activeSectionId = secId;
+    const isV2 = !!document.getElementById('app-sidebar');
+
+    document.querySelectorAll('.side-nav-btn[data-goto], .nav-pill-btn[data-goto]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-goto') === secId);
+    });
+
+    if (isV2) {
+      closeMobileSidebar();
+      const meta = VIEW_META[secId];
+      const tEl = document.getElementById('topbar-title');
+      const sEl = document.getElementById('topbar-sub');
+      if (tEl && meta) tEl.textContent = meta.title;
+      if (sEl && meta) sEl.textContent = meta.sub;
+
+      if (viewMode === 'tabs') {
+        document.querySelectorAll('.section-block').forEach(s => {
+          s.classList.toggle('is-active-view', s.id === secId);
+        });
+        target.querySelectorAll('.apple-reveal').forEach(el => el.classList.add('revealed'));
+        document.body.classList.toggle('on-ai-tab', secId === 'sec-assistant');
+        if (!opts.silentScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      document.body.classList.remove('on-ai-tab');
+    }
+
+    if (!opts.silentScroll) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
@@ -238,7 +318,7 @@
         sub: 'انقر لفتح دفتر الحسابات وتسجيل دفعة سداد فورية.',
         bar: 68, jump: 'sec-ledger'
       })}</span> بالتكامل المباشر مع ${tokenHtml('سيرفر Azure n8n & Hybrid CAG', {
-        tone: 'indigo', icon: 'bolt', tag: 'n8n.cloud-gateway.internal.sslip.io', chip: '@Yozhi16_bot',
+        tone: 'indigo', icon: 'bolt', tag: 'cloud-gateway.internal', chip: '@Yozhi16_bot',
         title: 'منظومة التوجيه المأمّنة وتدوير النسخ 1+3',
         sub: 'انقر للتحكم في مسارات n8n وتحديث كاش Gemini وتجربة التدوير التلقائي.',
         bar: 100, jump: 'sec-n8n'
@@ -540,7 +620,7 @@
       <div style="font-size:0.76rem; font-weight:700; margin-bottom:6px; color:var(--ink-2);">
         أبرز بنود المصروفات (${fmtNum(k.recordedExpenses)} ج.م) ومسحوبات الخزنة (${ netSafe >= 0 ? '+' : ''}${fmtNum(netSafe)} ج فرق):
       </div>
-      <div style="display:flex; flex-direction:column; gap:6px; max-height:225px; overflow-y:auto; padding-left:2px;">
+      <div style="display:flex; flex-direction:column; gap:6px; max-height:260px; flex:1; overflow-y:auto; padding-left:2px;">
         ${(s.expenses || []).map(ex => `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:10px; background:var(--bg-surface-solid); border:1px solid var(--border-hairline); font-size:0.77rem;">
             <div>
@@ -652,6 +732,30 @@
   // =========================================================================
   function renderLedger() {
     const s = getStore();
+    const sumRow = document.getElementById('ledger-summary-row');
+    if (sumRow) {
+      const allAcc = s.accounts || [];
+      const sup = allAcc.filter(a => a.type === 'supplier');
+      const cus = allAcc.filter(a => a.type === 'customer');
+      const emp = allAcc.filter(a => a.type === 'employee');
+      const sumBal = arr => arr.reduce((t, a) => t + (Number(a.balance) || 0), 0);
+      const cards = [
+        { label: 'مستحقات الموردين', val: sumBal(sup), sub: sup.length + ' مورد نشط', icon: 'truck', color: 'var(--accent-terracotta)' },
+        { label: 'أرصدة العملاء', val: sumBal(cus), sub: cus.length + ' حساب عميل', icon: 'receipt', color: 'var(--accent-primary)' },
+        { label: 'التزامات الموظفين', val: sumBal(emp), sub: emp.length + ' موظف / بند', icon: 'user', color: 'var(--accent-indigo)' }
+      ];
+      sumRow.innerHTML = cards.map(c => `
+        <div class="summary-mini-card">
+          <div>
+            <div class="summary-mini-label">${escapeHtml(c.label)}</div>
+            <div class="summary-mini-val mono" style="color:${c.color}">${fmtNum(c.val)} ج.م</div>
+            <div class="summary-mini-sub">${escapeHtml(c.sub)}</div>
+          </div>
+          <span class="kpi-icon-pill">${window.uiIcon ? window.uiIcon(c.icon, 16) : ''}</span>
+        </div>
+      `).join('');
+    }
+
     const tbody = document.getElementById('ledger-tbody');
     const list = (s.accounts || []).filter(a => ledgerTab === 'all' || a.type === ledgerTab);
 
@@ -804,15 +908,21 @@
     const container = document.getElementById('ai-smart-alerts');
     if (!container || !window.MegaStoreAI) return;
     const alerts = window.MegaStoreAI.computeSmartAlerts(getStore());
-    container.innerHTML = alerts.map(a =>
+    const buildAlertHtml = a =>
       '<button type="button" class="ai-alert-item sev-' + a.severity + '" data-cag-q="' + escapeHtml(a.prompt) + '">' +
         '<span class="ai-alert-left">' +
           '<span class="ai-alert-icon">' + (window.uiIcon ? window.uiIcon(a.icon, 14) : '') + '</span>' +
           '<span class="ai-alert-title">' + escapeHtml(a.title) + '</span>' +
         '</span>' +
         '<span class="ai-alert-metric">' + escapeHtml(a.metric) + '</span>' +
-      '</button>'
-    ).join('');
+      '</button>';
+    container.innerHTML = alerts.map(buildAlertHtml).join('');
+
+    const pulseEl = document.getElementById('overview-pulse-list');
+    if (pulseEl) {
+      pulseEl.innerHTML = alerts.slice(0, 3).map(buildAlertHtml).join('') ||
+        '<div class="card-subtitle">لا توجد تنبيهات نشطة لهذا المخزن حالياً.</div>';
+    }
   }
 
   function renderFollowUpChips(list) {
@@ -1112,7 +1222,7 @@
         const inp = document.getElementById('product-search');
         if (inp) inp.value = productSearchQuery;
         renderInventory();
-        document.getElementById('sec-inventory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        navigateToSection('sec-inventory');
         results.push({ id: actId, summary: 'فلترة المخزون: ' + (activeCategoryFilter || productSearchQuery || 'الكل'), canUndo: false, undone: false });
       } else if (act.type === 'filter_ledger') {
         const valid = ['all', 'supplier', 'customer', 'employee'];
@@ -1140,7 +1250,7 @@
       } else if (act.type === 'navigate') {
         const sec = document.getElementById(String(act.section || ''));
         if (sec) {
-          sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          navigateToSection(sec.id);
           results.push({ id: actId, summary: 'الانتقال إلى ' + String(act.section).replace('sec-', ''), canUndo: false, undone: false });
         }
       } else if (act.type === 'run_backup_rotation') {
@@ -1587,8 +1697,7 @@
         renderInventory();
       }
       if (jump) {
-        const sec = document.getElementById(jump);
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        navigateToSection(jump);
       }
     });
   }
@@ -1690,7 +1799,7 @@
         document.getElementById('product-search').value = firstWord;
         activeCategoryFilter = null;
         renderInventory();
-        document.getElementById('sec-inventory').scrollIntoView({ behavior: 'smooth' });
+        navigateToSection('sec-inventory');
         showToast(`تمت الفلترة على: "${firstWord}"`, 'search');
       } else if (act === 'telegram') {
         const msg = `[${getStore().command}] استعلام سريع من لوحة التحكم:\n"${snippet.slice(0, 220)}"`;
@@ -2069,6 +2178,7 @@
       } else if (e.key === 'Escape') {
         closeModal();
         toggleCopilotDrawer(false);
+        closeMobileSidebar();
       }
     });
 
@@ -2097,15 +2207,27 @@
       }
     });
 
-    // Top Navigation Pills
+    // Navigation Triggers (Sidebar, Top Pills & Overview Shortcuts)
     document.querySelectorAll('[data-goto]').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-goto]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const sec = document.getElementById(btn.getAttribute('data-goto'));
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const targetId = btn.getAttribute('data-goto');
+        if (targetId) navigateToSection(targetId);
       });
     });
+
+    // View Mode Toggle (Focused Tabs vs Full Scroll Report)
+    document.querySelectorAll('#view-mode-switch [data-view-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-view-mode');
+        applyViewMode(mode);
+        showToast(mode === 'all' ? 'تم عرض جميع الأقسام في صفحة واحدة' : 'تم تفعيل العرض المركّز (تبويبات)', 'layoutGrid');
+      });
+    });
+
+    // Mobile Sidebar Drawer Controls
+    document.getElementById('btn-sidebar-toggle')?.addEventListener('click', openMobileSidebar);
+    document.getElementById('btn-sidebar-close')?.addEventListener('click', closeMobileSidebar);
+    document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
 
     // Delegated clicks across dynamic UI
     document.addEventListener('click', e => {
@@ -2260,7 +2382,7 @@
           return;
         }
       } catch (_) {}
-      showToast('واجهة العرض متصلة بسياق n8n.cloud-gateway.internal.sslip.io المعتمد', 'statusDot');
+      showToast('واجهة العرض متصلة بسياق cloud-gateway.internal المعتمد', 'statusDot');
     });
 
     document.getElementById('btn-export-json').addEventListener('click', () => {
@@ -2337,7 +2459,13 @@
       const promptBtn = e.target.closest('[data-cag-q]');
       if (promptBtn) {
         const q = promptBtn.getAttribute('data-cag-q');
-        if (q) sendAiQuery(q);
+        if (q) {
+          const fromPulse = !!promptBtn.closest('#overview-pulse-list');
+          if (fromPulse && viewMode === 'tabs' && activeSectionId !== 'sec-assistant') {
+            toggleCopilotDrawer(true);
+          }
+          sendAiQuery(q);
+        }
         return;
       }
 
@@ -2431,4 +2559,9 @@
   setupInstinctHover();
   setupInstinctSelection();
   setupScrollReveals();
+  if (document.getElementById('app-sidebar')) {
+    let savedMode = 'tabs';
+    try { savedMode = localStorage.getItem('megastore_view_mode_v2') || 'tabs'; } catch (_) {}
+    applyViewMode(savedMode, false);
+  }
 })();

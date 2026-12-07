@@ -3,11 +3,11 @@ window.MEGASTORE_INITIAL_STATE = {
   activeStoreId: 'store_1',
   theme: 'instinct', // 'instinct' (Warm Editorial Ivory) | 'apple-dark' (Titanium Obsidian)
   n8nConfig: {
-    baseUrl: 'https://n8n.cloud-gateway.internal.sslip.io',
+    baseUrl: 'https://cloud-gateway.internal',
     azureVm: 'openmausbot-vm (cloud-gateway.internal · Austria East)',
     telegramBot: '@Yozhi16_bot',
     telegramUrl: 'https://t.me/Yozhi16_bot',
-    oauthRedirectUri: 'https://n8n.cloud-gateway.internal.sslip.io/rest/oauth2-credential/callback',
+    oauthRedirectUri: 'https://cloud-gateway.internal/rest/oauth2-credential/callback',
     cagModel: 'models/gemini-3.5-flash-lite',
     cagMode: 'Hybrid CAG (Explicit + Prefix Fallback)',
     serverStatus: 'online',
